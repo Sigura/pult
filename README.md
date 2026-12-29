@@ -25,7 +25,7 @@ build, not on the Play Store, and nothing is installed on the TV.
 - Wi-Fi uses the Android TV Remote protocol v2: TLS with a client key in Android Keystore, pairing on port 6467, control on 6466.
 - Bluetooth makes the phone a HID keyboard, mouse and media remote, so it also works with TVs that do not run Android TV.
 - From the lock screen: a Quick Settings tile opens the remote, and the media card has play/pause, Back, Previous, OK and Next.
-- A widget for the home screen and a Flip's cover screen (Settings > Cover screen > Widgets) with the D-pad, volume, mute, play/pause and power. It works on a locked phone and starts the connection by itself.
+- A widget for the home screen and a Flip's cover screen (Settings > Cover screen > Widgets) with the D-pad, volume, mute, play/pause and power. It works on a locked phone and starts the connection by itself. One-key widgets (Power, Vol +, Up…) let you lay out your own.
 - The phone's volume keys control the TV's volume while the connection is up: with the remote open, the screen off, the phone locked or in another app. Over Wi-Fi the system volume slider shows the TV's level.
 - A connection log (last 200 events, "Copy all") and a crash screen with a copyable report.
 

@@ -77,3 +77,10 @@ Media card and volume keys
 33. With the remote open, one volume key press changes the TV's volume by one step, not two.
 34. Five minutes after the last key with the remote closed, the media card goes and the volume
     keys control the phone again.
+
+One-key widgets
+35. On a home screen, the widget list shows 12 "TV …" widgets, one cell each. Add Power, Vol −,
+    Vol + and the four arrows: each acts on the TV, also from the lock screen if the launcher
+    allows widgets there, and they dim when not connected.
+36. With the notification gone, a one-key widget connects and its key acts on the TV within about
+    5 seconds, the same as row 27.

@@ -46,8 +46,11 @@ class RemoteWidget : AppWidgetProvider() {
             R.id.widget_power to RemoteKey.POWER,
         )
 
-        fun show(context: Context, tvName: String?, connected: Boolean) =
-            AppWidgetManager.getInstance(context).updateAppWidget(ComponentName(context, RemoteWidget::class.java), views(context, tvName, connected))
+        fun show(context: Context, tvName: String?, connected: Boolean) {
+            val manager = AppWidgetManager.getInstance(context)
+            manager.updateAppWidget(ComponentName(context, RemoteWidget::class.java), views(context, tvName, connected))
+            KeyWidget.show(context, manager, connected)
+        }
 
         fun views(context: Context, tvName: String?, connected: Boolean): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_remote)
@@ -56,14 +59,58 @@ class RemoteWidget : AppWidgetProvider() {
             views.setFloat(R.id.widget_keys, "setAlpha", if (connected) 1f else 0.5f)
             // The remote activity shows over the lock screen, so the name opens it without an unlock.
             views.setOnClickPendingIntent(R.id.widget_tv, MainActivity.pendingIntent(context))
-            for ((id, key) in KEYS) {
-                val intent = Intent(context, KeyReceiver::class.java).putExtra(RemoteService.EXTRA_KEY, key.name)
-                views.setOnClickPendingIntent(id, PendingIntent.getBroadcast(context, key.ordinal, intent, PendingIntent.FLAG_IMMUTABLE))
-            }
+            for ((id, key) in KEYS) views.setOnClickPendingIntent(id, keyIntent(context, key))
             return views
+        }
+
+        fun keyIntent(context: Context, key: RemoteKey): PendingIntent {
+            val intent = Intent(context, KeyReceiver::class.java).putExtra(RemoteService.EXTRA_KEY, key.name)
+            return PendingIntent.getBroadcast(context, key.ordinal, intent, PendingIntent.FLAG_IMMUTABLE)
         }
     }
 }
+
+/**
+ * A widget with one key, so the user lays out their own remote from several. The widget picker lists
+ * providers, so each key has its own subclass and manifest entry.
+ */
+abstract class KeyWidget(private val key: RemoteKey, private val text: String) : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
+        RemoteService.running.value?.let { return it.refreshWidget() }
+        manager.updateAppWidget(appWidgetIds, views(context, connected = false))
+    }
+
+    fun views(context: Context, connected: Boolean) = RemoteViews(context.packageName, R.layout.widget_one_key).apply {
+        setTextViewText(R.id.widget_one_key, text)
+        setContentDescription(R.id.widget_one_key, key.name.lowercase().replace('_', ' '))
+        setFloat(R.id.widget_one_key, "setAlpha", if (connected) 1f else 0.5f)
+        setOnClickPendingIntent(R.id.widget_one_key, RemoteWidget.keyIntent(context, key))
+    }
+
+    companion object {
+        private val ALL = listOf(
+            UpKeyWidget(), DownKeyWidget(), LeftKeyWidget(), RightKeyWidget(), OkKeyWidget(), BackKeyWidget(), HomeKeyWidget(),
+            VolumeDownKeyWidget(), VolumeUpKeyWidget(), MuteKeyWidget(), PlayPauseKeyWidget(), PowerKeyWidget(),
+        )
+
+        fun show(context: Context, manager: AppWidgetManager, connected: Boolean) {
+            for (widget in ALL) manager.updateAppWidget(ComponentName(context, widget.javaClass), widget.views(context, connected))
+        }
+    }
+}
+
+class UpKeyWidget : KeyWidget(RemoteKey.UP, "▲")
+class DownKeyWidget : KeyWidget(RemoteKey.DOWN, "▼")
+class LeftKeyWidget : KeyWidget(RemoteKey.LEFT, "◀")
+class RightKeyWidget : KeyWidget(RemoteKey.RIGHT, "▶")
+class OkKeyWidget : KeyWidget(RemoteKey.OK, "OK")
+class BackKeyWidget : KeyWidget(RemoteKey.BACK, "Back")
+class HomeKeyWidget : KeyWidget(RemoteKey.HOME, "Home")
+class VolumeDownKeyWidget : KeyWidget(RemoteKey.VOLUME_DOWN, "Vol −")
+class VolumeUpKeyWidget : KeyWidget(RemoteKey.VOLUME_UP, "Vol +")
+class MuteKeyWidget : KeyWidget(RemoteKey.MUTE, "Mute")
+class PlayPauseKeyWidget : KeyWidget(RemoteKey.PLAY_PAUSE, "⏯")
+class PowerKeyWidget : KeyWidget(RemoteKey.POWER, "Power")
 
 /** Widget keys. A widget click lets the app start its foreground service from the background. */
 class KeyReceiver : BroadcastReceiver() {

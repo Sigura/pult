@@ -107,6 +107,8 @@ Lock screen and cover screen:
    from Samsung's codelab): D-pad, OK, Back, Home, volume, mute, play/pause, power and the TV name.
    Keys are broadcasts that start the service, so they work without an unlock and after the service
    stopped. The flip's cover screen has no Quick Settings tile, so this is its entry point.
+   One-key 1x1 widgets (the same 12 keys, one provider class each, as the picker lists providers)
+   let the user lay out their own remote. They dim the same way and carry no Samsung meta-data.
 4. Layout from the window size class and the FoldingFeature (state, orientation, hinge bounds) only,
    never the device model, and no orientation lock: stacked on a tall phone, compact with the modes
    behind one button on a short or square window (flip cover screen, pop-up), side by side from

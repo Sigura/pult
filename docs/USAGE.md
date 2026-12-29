@@ -95,6 +95,8 @@ To type into a TV search field over Wi-Fi: select the field on the TV with the D
 5. Add the **TV remote** widget: on a home screen as any widget, or on a Flip's cover screen under
    **Settings > Cover screen > Widgets**. Its keys work on a locked phone; the first one connects.
    The keys look dimmed while there is no connection. Tap the TV name to open the remote.
+6. To lay out your own remote, add one-key widgets instead: **TV Power**, **TV Volume up**, **TV Up**
+   and so on, 12 in all, each one cell. Place and resize them as you like on the home screen.
 
 The layout follows the window, on any phone:
 

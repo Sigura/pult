@@ -11,4 +11,18 @@
     <string name="widget_description">D-pad, volume and power, also for the Flip cover screen</string>
     <string name="widget_no_tv">No TV yet</string>
     <string name="widget_not_connected">%1$s · not connected</string>
+    <string name="widget_key_preview">TV</string>
+    <string name="widget_key_description">One TV key; add several to lay out your own remote</string>
+    <string name="widget_key_up">TV Up</string>
+    <string name="widget_key_down">TV Down</string>
+    <string name="widget_key_left">TV Left</string>
+    <string name="widget_key_right">TV Right</string>
+    <string name="widget_key_ok">TV OK</string>
+    <string name="widget_key_back">TV Back</string>
+    <string name="widget_key_home">TV Home</string>
+    <string name="widget_key_volume_down">TV Volume down</string>
+    <string name="widget_key_volume_up">TV Volume up</string>
+    <string name="widget_key_mute">TV Mute</string>
+    <string name="widget_key_play_pause">TV Play or pause</string>
+    <string name="widget_key_power">TV Power</string>
 </resources>

@@ -68,6 +68,140 @@
                 android:resource="@xml/remote_widget_samsung" />
         </receiver>
 
+        <!-- One-key widgets: one provider class each, since the widget picker lists providers. -->
+        <receiver
+            android:name=".UpKeyWidget"
+            android:exported="true"
+            android:label="@string/widget_key_up">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/key_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".DownKeyWidget"
+            android:exported="true"
+            android:label="@string/widget_key_down">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/key_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".LeftKeyWidget"
+            android:exported="true"
+            android:label="@string/widget_key_left">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/key_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".RightKeyWidget"
+            android:exported="true"
+            android:label="@string/widget_key_right">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/key_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".OkKeyWidget"
+            android:exported="true"
+            android:label="@string/widget_key_ok">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/key_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".BackKeyWidget"
+            android:exported="true"
+            android:label="@string/widget_key_back">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/key_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".HomeKeyWidget"
+            android:exported="true"
+            android:label="@string/widget_key_home">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/key_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".VolumeDownKeyWidget"
+            android:exported="true"
+            android:label="@string/widget_key_volume_down">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/key_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".VolumeUpKeyWidget"
+            android:exported="true"
+            android:label="@string/widget_key_volume_up">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/key_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".MuteKeyWidget"
+            android:exported="true"
+            android:label="@string/widget_key_mute">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/key_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".PlayPauseKeyWidget"
+            android:exported="true"
+            android:label="@string/widget_key_play_pause">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/key_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".PowerKeyWidget"
+            android:exported="true"
+            android:label="@string/widget_key_power">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/key_widget_info" />
+        </receiver>
+
         <receiver
             android:name=".KeyReceiver"
             android:exported="false" />
