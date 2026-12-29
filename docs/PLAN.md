@@ -97,14 +97,18 @@ TVs screen, the only place pairing happens:
 Lock screen and cover screen:
 1. Quick Settings tile opens the remote activity (`showWhenLocked`). Main entry.
 2. Ongoing public notification with OK, Back, Power as broadcasts to the service.
-3. Layout from the window size class and the FoldingFeature (state, orientation, hinge bounds) only,
+3. Widget for the home screen and the Flip cover screen (Samsung's Flex Window meta-data, 352 x 339 dp
+   from Samsung's codelab): D-pad, OK, Back, Home, volume, mute, play/pause, power and the TV name.
+   Keys are broadcasts that start the service, so they work without an unlock and after the service
+   stopped. The flip's cover screen has no Quick Settings tile, so this is its entry point.
+4. Layout from the window size class and the FoldingFeature (state, orientation, hinge bounds) only,
    never the device model, and no orientation lock: stacked on a tall phone, compact with the modes
    behind one button on a short or square window (flip cover screen, pop-up), side by side from
    medium width, split at the hinge in tabletop and book posture. Connection lives in the service and
    screen state in a ViewModel, so fold and unfold change neither.
 
-Connection service: foreground, type `connectedDevice`, started by the visible activity, stops
-after 5 minutes without input.
+Connection service: foreground, type `connectedDevice`, started by the visible activity or a widget
+key, stops after 5 minutes without input and with the remote not on screen.
 - Wi-Fi: `ConnectivityManager` callback for Wi-Fi up/down. The control connection is the
   reachability check. Reconnect backoff 1, 2, 4 s, then every 10 s.
 - Bluetooth: adapter and HID connection broadcasts. The HID app is registered only while the

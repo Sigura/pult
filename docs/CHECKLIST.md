@@ -20,7 +20,8 @@ Bluetooth
 
 Lock screen and cover screen
 10. Phone locked, on its main screen: the tile opens the remote without an unlock.
-11. Phone locked, on the outer screen of a flip or fold: same, where Quick Settings is reachable there.
+11. Phone locked, on the outer screen of a fold: same. A flip's cover screen has no Quick Settings
+    tile; the widget in row 25 covers it.
 12. The notification buttons work from the lock screen without an unlock. Note whether Samsung's
     lock screen shows them at all with default settings.
 13. Folding, unfolding or rotating while the remote is open keeps the connection and the mode.
@@ -54,3 +55,14 @@ Screens and postures
 23. Book (fold half-opened, hinge down the middle): the D-pad on one side, the keys on the other.
     Skip without a fold.
 24. Landscape, and a pop-up window: everything fits without scrolling in Simple mode.
+
+Widget
+25. Flip closed and locked: add the TV remote widget under Settings > Cover screen > Widgets. Every
+    key acts on the TV without an unlock, and the TV name is shown.
+26. The same widget on a home screen of the unfolded phone (or any phone) works the same way.
+27. Wait until the notification is gone (5 minutes without a key, remote not open), then tap a
+    widget key: the app connects and that key acts on the TV, within about 5 seconds.
+28. With the TV unreachable (box unplugged), the widget dims and shows "not connected" after the
+    service stops, and returns to normal after a key once the box is back.
+29. Keep the remote open on screen for over 5 minutes without a key: the notification stays and
+    the next key works at once. Leave the app: the notification goes about 5 minutes later.

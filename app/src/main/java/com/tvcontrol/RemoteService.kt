@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -39,6 +40,7 @@ class RemoteService : Service() {
     private lateinit var bluetooth: BluetoothHidTransport
     private lateinit var transports: List<Transport>
     private var wakeMac = ""
+    private var tvName: String? = null
 
     private val mode = MutableStateFlow(Mode.SIMPLE)
     lateinit var state: StateFlow<RemoteState>
@@ -76,13 +78,19 @@ class RemoteService : Service() {
                 wifi.setEndpoint(tv?.wifi)
                 bluetooth.setAddress(tv?.bluetoothAddress)
                 wakeMac = tv?.wakeMac.orEmpty()
+                tvName = tv?.name
             }
+        }
+        scope.launch {
+            combine(settings.currentTv, state) { tv, s -> tv?.name to (servingStatus(s) is TransportStatus.Connected) }
+                .distinctUntilChanged()
+                .collect { (name, connected) -> RemoteWidget.show(this@RemoteService, name, connected) }
         }
         scope.launch {
             mode.value = settings.mode.first()
             connectForMode()
         }
-        resetIdleTimer()
+        scope.launch { activityStarted.collect { resetIdleTimer() } }
         registerReceiver(actionReceiver, IntentFilter(ACTION_KEY), RECEIVER_NOT_EXPORTED)
         _running.value = this
     }
@@ -104,6 +112,7 @@ class RemoteService : Service() {
     override fun onDestroy() {
         _running.value = null
         unregisterReceiver(actionReceiver)
+        RemoteWidget.show(this, tvName, connected = false)
         transports.forEach { it.disconnect() }
         wifi.close()
         bluetooth.close()
@@ -140,6 +149,8 @@ class RemoteService : Service() {
             sendKey(key)
         }
     }
+
+    fun refreshWidget() = RemoteWidget.show(this, tvName, servingStatus(state.value) is TransportStatus.Connected)
 
     /** After POST_NOTIFICATIONS is granted, so the notification shows without a restart. */
     fun showNotification() {
@@ -215,6 +226,7 @@ class RemoteService : Service() {
 
     private fun resetIdleTimer() {
         idleJob?.cancel()
+        if (activityStarted.value) return
         idleJob = scope.launch {
             delay(IDLE_TIMEOUT_MS)
             AppLog.info("no key for ${IDLE_TIMEOUT_MS / 60_000} minutes, stopping service")
@@ -249,14 +261,21 @@ class RemoteService : Service() {
         private const val IDLE_TIMEOUT_MS = 5 * 60_000L
         private const val NOTIFICATION_ID = 1
         private const val CHANNEL_ID = "connection"
-        private const val EXTRA_KEY = "key"
+        const val EXTRA_KEY = "key"
         private const val ACTION_KEY = "com.tvcontrol.action.KEY"
         private const val CONNECT_WAIT_MS = 10_000L
 
-        private fun keyOf(intent: Intent): RemoteKey? =
+        fun keyOf(intent: Intent): RemoteKey? =
             intent.getStringExtra(EXTRA_KEY)?.let { name -> RemoteKey.entries.firstOrNull { it.name == name } }
 
         private val _running = MutableStateFlow<RemoteService?>(null)
+
+        // While MainActivity is started the idle timer is off; it starts over on onStop.
+        private val activityStarted = MutableStateFlow(false)
+
+        fun setActivityStarted(started: Boolean) {
+            activityStarted.value = started
+        }
 
         /** The running service, or null. Main thread only. */
         val running: StateFlow<RemoteService?> = _running.asStateFlow()
