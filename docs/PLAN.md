@@ -111,7 +111,7 @@ Lock screen and cover screen:
    let the user lay out their own remote. They dim the same way and carry no Samsung meta-data.
 4. Layout from the window size class and the FoldingFeature (state, orientation, hinge bounds) only,
    never the device model, and no orientation lock: stacked on a tall phone, compact with the modes
-   behind one button on a short or square window (flip cover screen, pop-up), side by side from
+   behind one button (plus a one-tap Simple/Mouse chip) on a short or square window (flip cover screen, pop-up), side by side from
    medium width, split at the hinge in tabletop and book posture. Connection lives in the service and
    screen state in a ViewModel, so fold and unfold change neither.
 

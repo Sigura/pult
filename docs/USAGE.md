@@ -104,6 +104,7 @@ The layout follows the window, on any phone:
   lower half, with Back and Home under it.
 - A short or square window (a flip's cover screen, a pop-up window, landscape): the modes move
   behind one button next to the TV name, and the D-pad sits beside Back, Home, volume and power.
+  The Mouse chip next to that button switches between Simple and Mouse in one tap.
 - A wide window (a fold's inner screen, a tablet): the D-pad and the keys side by side. In More
   mode the D-pad stays next to the extra keys.
 - Half-opened like a laptop (tabletop): the status and the touchpad or text field above the hinge,

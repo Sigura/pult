@@ -177,7 +177,10 @@ fun RemoteScreen(
     fun Top(compact: Boolean) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TvPicker(currentTv, tvs, onSelectTv, onManageTvs, compact, Modifier.weight(1f))
-            if (compact) ModeButton(state.mode, modes, onMode, onHint)
+            if (compact) {
+                MouseToggle(state.mode, modes, onMode, onHint)
+                ModeButton(state.mode, modes, onMode, onHint)
+            }
             IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = "Settings") }
         }
         if (!compact) ModeChips(state.mode, modes, onMode, onHint)
@@ -303,6 +306,17 @@ private fun ModeChips(current: Mode, modes: Map<Mode, ModeAvailability>, onMode:
             )
         }
     }
+}
+
+/** One tap between Simple and Mouse, the two modes a short screen switches between most. */
+@Composable
+private fun MouseToggle(current: Mode, modes: Map<Mode, ModeAvailability>, onMode: (Mode) -> Unit, onHint: (String) -> Unit) {
+    val target = if (current == Mode.MOUSE) Mode.SIMPLE else Mode.MOUSE
+    FilterChip(
+        selected = current == Mode.MOUSE,
+        onClick = { pickMode(target, modes[target], onMode, onHint) },
+        label = { Text(Mode.MOUSE.label, Modifier.alpha(if (modes[Mode.MOUSE] is ModeAvailability.On) 1f else DIMMED)) },
+    )
 }
 
 /** The mode chips folded into one button, for screens too short for a row of chips. */

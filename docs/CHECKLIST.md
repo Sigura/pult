@@ -49,7 +49,8 @@ Both connections on one TV
 Screens and postures
 21. Flip cover screen (open the remote there, e.g. through Good Lock MultiStar): the D-pad, Back,
     Home, volume and power all show without scrolling, nothing sits under the cameras, and the
-    mode button switches modes.
+    mode button switches modes. The Mouse chip next to it switches Simple to Mouse and back in one
+    tap, and dims with a reason when Bluetooth is not connected.
 22. Tabletop (flip or fold half-opened, hinge across the screen): the TV name, status and touchpad
     or text field sit above the hinge, the keys below it, and nothing sits across the hinge.
 23. Book (fold half-opened, hinge down the middle): the D-pad on one side, the keys on the other.
