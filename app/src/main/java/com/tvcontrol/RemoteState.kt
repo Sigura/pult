@@ -1,6 +1,7 @@
 package com.tvcontrol
 
-enum class Mode(val label: String) { SIMPLE("Simple"), MORE("More"), KEYBOARD("Keyboard"), MOUSE("Mouse") }
+// SIMPLE keeps its name, so a saved mode still reads back; a saved KEYBOARD falls back to it.
+enum class Mode(val label: String) { SIMPLE("Remote"), MORE("More"), MOUSE("Mouse") }
 
 data class RemoteState(
     val wifi: TransportStatus,
@@ -23,15 +24,12 @@ private fun TransportStatus.reason() = (this as? TransportStatus.Unavailable)?.r
 private fun TransportStatus.textFieldFocused() = (this as? TransportStatus.Connected)?.textFieldFocused == true
 
 /**
- * Wi-Fi serves simple, more and keyboard, Bluetooth serves all four. A connected transport wins over
+ * Wi-Fi serves remote and more, Bluetooth serves all three. A connected transport wins over
  * one still connecting, so keys are not dropped; between two of the same kind, Wi-Fi wins.
- * Wi-Fi keyboard turns on when the TV reports a focused text field and stays on while selected,
- * so the D-pad keeps working after the TV hides its keyboard.
  */
 fun enabledModes(state: RemoteState): Map<Mode, ModeAvailability> = Mode.entries.associateWith { mode ->
     val wifiServes = when (mode) {
         Mode.SIMPLE, Mode.MORE -> state.wifi.works()
-        Mode.KEYBOARD -> state.wifi.works() && (state.wifi.textFieldFocused() || state.mode == Mode.KEYBOARD)
         Mode.MOUSE -> false
     }
     when {
@@ -40,8 +38,17 @@ fun enabledModes(state: RemoteState): Map<Mode, ModeAvailability> = Mode.entries
         wifiServes -> ModeAvailability.On(TransportKind.WIFI)
         state.bluetooth.works() -> ModeAvailability.On(TransportKind.BLUETOOTH)
         mode == Mode.MOUSE -> ModeAvailability.Off("Mouse needs Bluetooth: ${state.bluetooth.reason()}")
-        mode == Mode.KEYBOARD && state.wifi.works() ->
-            ModeAvailability.Off("Wi-Fi: select a text field on the TV first. Bluetooth: ${state.bluetooth.reason()}")
         else -> ModeAvailability.Off("Wi-Fi: ${state.wifi.reason()}. Bluetooth: ${state.bluetooth.reason()}")
     }
+}
+
+/**
+ * Where typed text goes in remote mode: Wi-Fi once the TV reports a focused text field, otherwise
+ * Bluetooth, which types any US keyboard character. Null hides the text field.
+ */
+fun textTransport(state: RemoteState): TransportKind? = when {
+    state.mode != Mode.SIMPLE -> null
+    state.wifi.connected() && state.wifi.textFieldFocused() -> TransportKind.WIFI
+    state.bluetooth.connected() -> TransportKind.BLUETOOTH
+    else -> null
 }

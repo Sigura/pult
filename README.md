@@ -11,7 +11,7 @@ build, not on the Play Store, and nothing is installed on the TV.
 
 | Tabletop posture | Book posture | Wide screen, keyboard | Wide screen, More |
 |---|---|---|---|
-| ![Half-opened flip, keys below the hinge](docs/screenshots/remote-tabletop.png) | ![Half-opened fold, D-pad and keys on either side](docs/screenshots/remote-book.png) | ![Keyboard mode on a wide screen](docs/screenshots/remote-wide-keyboard.png) | ![More mode with the D-pad on a wide screen](docs/screenshots/remote-wide-more.png) |
+| ![Half-opened flip, keys below the hinge](docs/screenshots/remote-tabletop.png) | ![Half-opened fold, D-pad and keys on either side](docs/screenshots/remote-book.png) | ![Remote mode with the text field on a wide screen](docs/screenshots/remote-wide-keyboard.png) | ![More mode with the D-pad on a wide screen](docs/screenshots/remote-wide-more.png) |
 
 | Widget (cover screen or home screen) |
 |---|
@@ -20,8 +20,8 @@ build, not on the Play Store, and nothing is installed on the TV.
 ## What it does
 
 - D-pad, OK, Back, Home, volume, mute, play/pause and power. Arrows, volume and Backspace repeat while held; holding OK, Back or Home is a long press on the TV.
-- Three modes: **Simple** (keys), **Keyboard** (type into the TV's text field) and **Mouse** (touchpad).
-- The app picks the connection: Wi-Fi for Simple and Keyboard, Bluetooth for Mouse. A mode it cannot serve is greyed out; tap it to see why.
+- Three modes: **Remote** (keys, plus a text field while the TV can take text), **More** (the rest of a TV remote) and **Mouse** (touchpad).
+- The app picks the connection: Wi-Fi for Remote and More, Bluetooth for Mouse. A mode it cannot serve is greyed out; tap it to see why.
 - Wi-Fi uses the Android TV Remote protocol v2: TLS with a client key in Android Keystore, pairing on port 6467, control on 6466.
 - Bluetooth makes the phone a HID keyboard, mouse and media remote, so it also works with TVs that do not run Android TV.
 - From the lock screen: a Quick Settings tile opens the remote, and the media card has play/pause, Back, Previous, OK and Next.

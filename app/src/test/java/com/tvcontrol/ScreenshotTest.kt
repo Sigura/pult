@@ -89,7 +89,7 @@ class ScreenshotTest {
     @Config(qualifiers = WIDE)
     fun wideKeyboard() = remote(
         "remote-wide-keyboard.png",
-        Mode.KEYBOARD,
+        Mode.SIMPLE,
         RemoteLayout.Wide,
         wifi = TransportStatus.Connected(tvPowerOn = true, textFieldFocused = true),
     )

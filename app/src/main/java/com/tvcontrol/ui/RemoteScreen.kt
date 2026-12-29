@@ -91,6 +91,7 @@ import com.tvcontrol.RemoteState
 import com.tvcontrol.TransportKind
 import com.tvcontrol.TransportStatus
 import com.tvcontrol.enabledModes
+import com.tvcontrol.textTransport
 import com.tvcontrol.protocol.KeyDirection
 
 private const val HOLD_MS = 400L
@@ -166,7 +167,7 @@ fun RemoteScreen(
         }
     }
     val onHint: (String) -> Unit = { hint = it }
-    val keyboard = state.mode == Mode.KEYBOARD && modes[Mode.KEYBOARD] is ModeAvailability.On
+    val keyboard = textTransport(state) != null
     val mouse = state.mode == Mode.MOUSE && modes[Mode.MOUSE] is ModeAvailability.On
     val more = state.mode == Mode.MORE
     val overBluetooth = (serving as? ModeAvailability.On)?.transport == TransportKind.BLUETOOTH
@@ -416,7 +417,7 @@ private fun TvPicker(
     }
 }
 
-/** Keyboard mode: text typed here goes to the TV on Send. Saved across fold and unfold. */
+/** Shown in remote mode while the TV can take text: typed text goes to the TV on Send. Saved across fold and unfold. */
 @Composable
 private fun TextInput(onText: (String) -> Unit, onKey: KeyHandler) {
     var text by rememberSaveable { mutableStateOf("") }
@@ -888,6 +889,6 @@ private fun RemotePhonePreview() {
 @Composable
 private fun RemoteWidePreview() {
     MaterialTheme(colorScheme = darkColorScheme()) {
-        Surface { PreviewRemote(Mode.KEYBOARD, RemoteLayout.Wide) }
+        Surface { PreviewRemote(Mode.SIMPLE, RemoteLayout.Wide) }
     }
 }

@@ -49,13 +49,13 @@ Both connections on one TV
 Screens and postures
 21. Flip cover screen (open the remote there, e.g. through Good Lock MultiStar): the D-pad, Back,
     Home, volume and power all show without scrolling, nothing sits under the cameras, and the
-    mode button switches modes. The Mouse chip next to it switches Simple to Mouse and back in one
+    mode button switches modes. The Mouse chip next to it switches Remote to Mouse and back in one
     tap, and dims with a reason when Bluetooth is not connected.
 22. Tabletop (flip or fold half-opened, hinge across the screen): the TV name, status and touchpad
     or text field sit above the hinge, the keys below it, and nothing sits across the hinge.
 23. Book (fold half-opened, hinge down the middle): the D-pad on one side, the keys on the other.
     Skip without a fold.
-24. Landscape, and a pop-up window: everything fits without scrolling in Simple mode.
+24. Landscape, and a pop-up window: everything fits without scrolling in Remote mode.
 
 Widget
 25. Flip closed and locked: add the TV remote widget under Settings > Cover screen > Widgets. Every
@@ -85,3 +85,9 @@ One-key widgets
     allows widgets there, and they dim when not connected.
 36. With the notification gone, a one-key widget connects and its key acts on the TV within about
     5 seconds, the same as row 27.
+
+One mode for keys and text
+37. Over Wi-Fi in Remote mode, select the TV's search field: the text field appears within about
+    a second, typed text shows on the TV, and the field goes once the TV's field is closed.
+38. With Bluetooth connected and Wi-Fi off, Remote mode shows the text field all the time, and
+    typed text reaches the TV.

@@ -168,8 +168,8 @@ class RemoteService : Service() {
     /** Returns what [Transport.sendText] says about characters it skipped. */
     fun sendText(text: String): String? {
         resetIdleTimer()
-        val transport = servingTransport() ?: run {
-            AppLog.error("text dropped: no transport for mode ${mode.value.label}")
+        val transport = textTransport(state.value)?.let { kind -> transports.first { it.kind == kind } } ?: run {
+            AppLog.error("text dropped: no transport for text in mode ${mode.value.label}")
             return null
         }
         AppLog.info("text, ${text.length} chars via ${transport.kind.label}")

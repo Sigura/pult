@@ -39,8 +39,9 @@ Open: the box's make and model, needed only if power-on or Bluetooth pairing fai
 | Wi-Fi: Android TV Remote protocol v2 (TLS + protobuf, pairing on 6467, control on 6466) | all | Off: yes. On: yes if the box keeps the service up in standby. WoL only with a MAC typed by the user | yes while a TV text field has focus, single key codes otherwise | no pointer in the protocol |
 | Bluetooth: phone as HID device with keyboard, mouse and consumer-control reports | all | Off: yes. On: depends on the device | yes | yes |
 
-The user picks a mode (simple, keyboard, mouse). The app picks the transport: Wi-Fi first for
-simple and keyboard, Bluetooth for mouse. A mode with no transport is greyed out with a one-line
+The user picks a mode (remote, more, mouse). The app picks the transport: Wi-Fi first for
+remote and more, Bluetooth for mouse. Remote mode shows a text field while the TV can take text
+(a focused field over Wi-Fi, or Bluetooth connected). A mode with no transport is greyed out with a one-line
 reason. The app opens straight to the last mode and the last TV.
 
 ## What the original plan missed
@@ -111,7 +112,7 @@ Lock screen and cover screen:
    let the user lay out their own remote. They dim the same way and carry no Samsung meta-data.
 4. Layout from the window size class and the FoldingFeature (state, orientation, hinge bounds) only,
    never the device model, and no orientation lock: stacked on a tall phone, compact with the modes
-   behind one button (plus a one-tap Simple/Mouse chip) on a short or square window (flip cover screen, pop-up), side by side from
+   behind one button (plus a one-tap Remote/Mouse chip) on a short or square window (flip cover screen, pop-up), side by side from
    medium width, split at the hinge in tabletop and book posture. Connection lives in the service and
    screen state in a ViewModel, so fold and unfold change neither.
 
