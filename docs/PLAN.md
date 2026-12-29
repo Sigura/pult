@@ -1,4 +1,4 @@
-# Android TV remote for the Galaxy Z Fold 7
+# Android TV remote for Android phones
 
 Files: this plan, `CHECKLIST.md` (hand test), `prompts/` (one coding session each, run in order).
 
@@ -8,7 +8,8 @@ The Android and protocol facts here come from memory of the Android docs and the
 ## Goal
 
 A phone app that controls an Android TV over Wi-Fi or Bluetooth, from the lock screen and the
-cover screen. One phone (Fold 7, Android 16), personal build, no Play Store. It pairs with any
+cover screen. Any Android 14+ phone: slab, flip or fold (the owner's is a flip on Android 16),
+personal build, no Play Store. It pairs with any
 number of Android TV or Google TV devices. First target: an Android TV box on a Sony TV.
 
 Controls: up, down, left, right, OK, Back, Home, volume up/down, mute, power. Then keyboard and mouse.
@@ -27,7 +28,7 @@ Controls: up, down, left, right, OK, Back, Home, volume up/down, mute, power. Th
 5. Testing is by hand, with no automated tests and no fake TV. One optional early hand test after
    Wi-Fi and Bluetooth (milestone 4), the full checklist after all coding.
 6. Nothing is installed on the TV or box. The APK goes on the phone only.
-7. IR is parked: it needs a code table per TV brand and the Fold 7 has no emitter to test with.
+7. IR is parked: it needs a code table per TV brand and the owner's phone has no emitter to test with.
 
 Open: the box's make and model, needed only if power-on or Bluetooth pairing fails in the hand test.
 
@@ -47,7 +48,7 @@ reason. The app opens straight to the last mode and the last TV.
 | Gap | Fix |
 |---|---|
 | HID descriptor had keyboard and mouse only; Home, volume, mute, power are consumer-control usages | three reports: keyboard, mouse, consumer control |
-| Bluetooth HID assumed to work on the Fold 7 and the box | found in the hand test; if it fails, Wi-Fi still ships and only mouse mode is lost |
+| Bluetooth HID assumed to work on the phone and the box | found in the hand test; if it fails, Wi-Fi still ships and only mouse mode is lost |
 | Wake-on-LAN needs a MAC, and apps cannot read the ARP table since Android 11 | wake key on the normal connection first; optional MAC per TV on the TVs screen |
 | Client certificate not mentioned; a key that needs an unlocked device breaks the lock screen | RSA key in Android Keystore with no user-auth requirement; pin the TV's certificate at pairing |
 | Notification actions that open an activity ask for an unlock; Samsung shows icons only by default; ongoing notifications can be swiped away | actions are broadcasts, public visibility, the Quick Settings tile is the main entry |
@@ -96,7 +97,10 @@ TVs screen, the only place pairing happens:
 Lock screen and cover screen:
 1. Quick Settings tile opens the remote activity (`showWhenLocked`). Main entry.
 2. Ongoing public notification with OK, Back, Power as broadcasts to the service.
-3. One Compose layout by window size, no orientation lock. Connection lives in the service and
+3. Layout from the window size class and the FoldingFeature (state, orientation, hinge bounds) only,
+   never the device model, and no orientation lock: stacked on a tall phone, compact with the modes
+   behind one button on a short or square window (flip cover screen, pop-up), side by side from
+   medium width, split at the hinge in tabletop and book posture. Connection lives in the service and
    screen state in a ViewModel, so fold and unfold change neither.
 
 Connection service: foreground, type `connectedDevice`, started by the visible activity, stops
@@ -127,5 +131,5 @@ Each coding milestone is done when `scripts/check.sh` exits 0 (compiles, lint pa
 | 7 | Hand test with `CHECKLIST.md`, then fix sessions until every row is a yes | `7-fixes.md` |
 
 Wi-Fi and Bluetooth come first because they hold the two biggest unknowns: a mistake in the
-pairing handshake, and a Fold 7 that refuses the Bluetooth HID profile. The hand test at 4a finds
+pairing handshake, and a phone that refuses the Bluetooth HID profile. The hand test at 4a finds
 both before the lock-screen work. Skipping it moves them to milestone 7.

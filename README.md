@@ -1,12 +1,17 @@
 # TV Control
 
 An Android phone app that works as a remote for Android TV and Google TV, over Wi-Fi or Bluetooth.
-It is built for the Galaxy Z Fold 7 (Android 16) and works from the lock screen and the cover
-screen. It is a personal build, not on the Play Store, and nothing is installed on the TV.
+It runs on any Android 14+ phone, including flips and folds, and works from the lock screen. The
+layout follows the window size and the fold's posture, never the phone model. It is a personal
+build, not on the Play Store, and nothing is installed on the TV.
 
-| Cover screen | Not connected | Mouse mode | Inner screen, keyboard |
+| Phone | Not connected | Mouse mode | Flip cover screen |
 |---|---|---|---|
-| ![Remote on the cover screen](docs/screenshots/remote-cover.png) | ![Remote while not connected](docs/screenshots/remote-not-connected.png) | ![Touchpad in mouse mode](docs/screenshots/remote-mouse.png) | ![Keyboard mode on the inner screen](docs/screenshots/remote-inner-keyboard.png) |
+| ![Remote on a phone](docs/screenshots/remote-phone.png) | ![Remote while not connected](docs/screenshots/remote-not-connected.png) | ![Touchpad in mouse mode](docs/screenshots/remote-mouse.png) | ![Remote on a small cover screen](docs/screenshots/remote-flip-cover.png) |
+
+| Tabletop posture | Book posture | Wide screen, keyboard | Wide screen, More |
+|---|---|---|---|
+| ![Half-opened flip, keys below the hinge](docs/screenshots/remote-tabletop.png) | ![Half-opened fold, D-pad and keys on either side](docs/screenshots/remote-book.png) | ![Keyboard mode on a wide screen](docs/screenshots/remote-wide-keyboard.png) | ![More mode with the D-pad on a wide screen](docs/screenshots/remote-wide-more.png) |
 
 ## What it does
 

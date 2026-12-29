@@ -89,8 +89,19 @@ To type into a TV search field over Wi-Fi: select the field on the TV with the D
 2. On the lock screen, tap the **TV remote** tile. The remote opens without unlocking.
 3. Or use the **OK**, **Back** and **Power** buttons in the TV Control notification.
 
-On the cover screen the remote stacks the keys under the D-pad. On the inner screen the D-pad and
-the keys sit side by side. Folding and unfolding keeps the connection and the mode.
+The layout follows the window, on any phone:
+
+- A tall window (most phones, a flip's inner screen, a fold's cover screen): the D-pad sits in the
+  lower half, with Back and Home under it.
+- A short or square window (a flip's cover screen, a pop-up window, landscape): the modes move
+  behind one button next to the TV name, and the D-pad sits beside Back, Home, volume and power.
+- A wide window (a fold's inner screen, a tablet): the D-pad and the keys side by side. In More
+  mode the D-pad stays next to the extra keys.
+- Half-opened like a laptop (tabletop): the status and the touchpad or text field above the hinge,
+  the keys below it.
+- Half-opened like a book: the D-pad on one side of the hinge, the keys on the other.
+
+Folding, unfolding and changing posture keep the connection and the mode.
 
 The **TVs** screen and **Settings** stay behind the lock: opening them asks you to unlock first.
 

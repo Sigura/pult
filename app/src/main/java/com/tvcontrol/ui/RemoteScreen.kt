@@ -25,7 +25,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -71,7 +75,12 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import com.tvcontrol.FakeTransport
@@ -88,10 +97,19 @@ private const val HOLD_MS = 400L
 private const val HINT_MS = 4_000L
 private const val DIMMED = 0.4f
 private val MAX_DPAD = 300.dp
+private val COMPACT_KEY_WIDTH = 64.dp
+private val COMPACT_KEY_HEIGHT = 48.dp
+private val COMPACT_GAP = 8.dp
+// Space kept clear on each side of the hinge.
+private val HINGE_MARGIN = 8.dp
+// Above the hinge, less than this gets the one-line header with the mode button.
+private val COMPACT_TOP = 220.dp
+// A pane at least this wide below the hinge gets the full-size side keys.
+private val WIDE_PANE = 560.dp
 
-// Pointer speed: a full swipe across the cover screen (about 360 dp wide) crosses a 1080p TV.
+// Pointer speed: a full swipe across a phone screen about 360 dp wide crosses a 1080p TV.
 private const val TV_WIDTH_PX = 1920f
-private const val COVER_WIDTH_DP = 360f
+private const val PHONE_WIDTH_DP = 360f
 private val SCROLL_STEP = 24.dp
 
 typealias KeyHandler = (RemoteKey, KeyDirection) -> Unit
@@ -99,10 +117,31 @@ typealias KeyHandler = (RemoteKey, KeyDirection) -> Unit
 /** Mouse mode: [move] in TV pixels, [click] with true for the right button, [scroll] in wheel steps. */
 class PointerActions(val move: (Int, Int) -> Unit, val click: (Boolean) -> Unit, val scroll: (Int) -> Unit)
 
+/**
+ * How the remote fills the window. Hinge edges are in dp from the window's top-left, so no pane runs
+ * across the fold.
+ */
+sealed interface RemoteLayout {
+    /** Compact width, tall: slab phone, Flip inner screen, Fold cover screen. */
+    data object Stacked : RemoteLayout
+
+    /** Short or nearly square: Flip cover screen, pop-up window, phone in landscape. Fits without scrolling. */
+    data object Short : RemoteLayout
+
+    /** Medium width and up: Fold inner screen, tablets. */
+    data object Wide : RemoteLayout
+
+    /** Half-opened with a horizontal hinge: the screen part above the hinge, keys below. */
+    data class Tabletop(val hingeTop: Dp, val hingeBottom: Dp) : RemoteLayout
+
+    /** Half-opened with a vertical hinge: D-pad on one side, keys on the other. */
+    data class Book(val hingeLeft: Dp, val hingeRight: Dp) : RemoteLayout
+}
+
 @Composable
 fun RemoteScreen(
     state: RemoteState,
-    sideBySide: Boolean,
+    layout: RemoteLayout,
     currentTv: SavedTv?,
     tvs: List<SavedTv>,
     onSelectTv: (SavedTv) -> Unit,
@@ -126,72 +165,178 @@ fun RemoteScreen(
             hint = null
         }
     }
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    val onHint: (String) -> Unit = { hint = it }
+    val keyboard = state.mode == Mode.KEYBOARD && modes[Mode.KEYBOARD] is ModeAvailability.On
+    val mouse = state.mode == Mode.MOUSE && modes[Mode.MOUSE] is ModeAvailability.On
+    val more = state.mode == Mode.MORE
+    val overBluetooth = (serving as? ModeAvailability.On)?.transport == TransportKind.BLUETOOTH
+    // Dimmed, not disabled: a press while disconnected still starts the service and the connection.
+    val dim = Modifier.alpha(if (connected) 1f else DIMMED)
+
+    @Composable
+    fun Top(compact: Boolean) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TvPicker(currentTv, tvs, onSelectTv, onManageTvs, Modifier.weight(1f))
+            TvPicker(currentTv, tvs, onSelectTv, onManageTvs, compact, Modifier.weight(1f))
+            if (compact) ModeButton(state.mode, modes, onMode, onHint)
             IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = "Settings") }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Mode.entries.forEach { mode ->
-                val availability = modes[mode]
-                FilterChip(
-                    selected = state.mode == mode,
-                    onClick = {
-                        when (availability) {
-                            is ModeAvailability.Off -> hint = "${mode.label} unavailable. ${availability.reason}"
-                            else -> onMode(mode)
-                        }
-                    },
-                    label = { Text(mode.label, Modifier.alpha(if (availability is ModeAvailability.On) 1f else DIMMED)) },
-                )
-            }
-        }
+        if (!compact) ModeChips(state.mode, modes, onMode, onHint)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(
                 hint ?: statusLine(serving, status, currentTv?.name, state.tvPowerOn),
-                style = MaterialTheme.typography.bodyMedium,
+                style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                 color = if (connected || hint != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error,
+                maxLines = if (compact) 2 else Int.MAX_VALUE,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             if (!connected) TextButton(onClick = onRetry) { Text("Retry") }
         }
-        if (state.mode == Mode.KEYBOARD && modes[Mode.KEYBOARD] is ModeAvailability.On) TextInput({ text -> onText(text)?.let { hint = it } }, onKey)
-        // Dimmed, not disabled: a press while disconnected still starts the service and the connection.
-        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).alpha(if (connected) 1f else DIMMED), contentAlignment = Alignment.Center) {
-            val maxWidth = this.maxWidth
-            val maxHeight = this.maxHeight
-            val mouse = state.mode == Mode.MOUSE && modes[Mode.MOUSE] is ModeAvailability.On
-            val overBluetooth = (serving as? ModeAvailability.On)?.transport == TransportKind.BLUETOOTH
-            if (state.mode == Mode.MORE) {
-                if (sideBySide) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically) {
-                        MoreKeys(withBasics = false, state.tvPowerOn, overBluetooth, onKey, Modifier.size(width = maxWidth / 2, height = maxHeight))
-                        SideKeys(state.tvPowerOn, onKey)
-                    }
-                } else {
+        if (keyboard) TextInput({ text -> onText(text)?.let(onHint) }, onKey)
+    }
+
+    // The content's top-left in the window, to stop the panes at the hinge.
+    val density = LocalDensity.current
+    var origin by remember { mutableStateOf(DpOffset.Zero) }
+    val content = Modifier.fillMaxSize().padding(16.dp).onGloballyPositioned { coordinates ->
+        val position = coordinates.positionInWindow()
+        origin = with(density) { DpOffset(position.x.toDp(), position.y.toDp()) }
+    }
+    when (layout) {
+        RemoteLayout.Stacked -> Column(content) {
+            Top(compact = false)
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).then(dim), contentAlignment = Alignment.BottomCenter) {
+                when {
+                    more -> MoreKeys(withBasics = true, state.tvPowerOn, overBluetooth, onKey, Modifier.fillMaxSize())
+                    mouse -> PadBeside(KeyBlock.SIDE, vertical = true, mouse = true, pointer, state.tvPowerOn, onKey, maxWidth, maxHeight)
+                    else -> ThumbKeys(state.tvPowerOn, onKey, maxWidth, maxHeight)
+                }
+            }
+        }
+        RemoteLayout.Short -> Column(content) {
+            Top(compact = true)
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp).then(dim), contentAlignment = Alignment.Center) {
+                val wide = maxWidth >= maxHeight
+                if (more) {
                     MoreKeys(withBasics = true, state.tvPowerOn, overBluetooth, onKey, Modifier.fillMaxSize())
+                } else {
+                    val block = if (wide) KeyBlock.TWO_COLUMNS else KeyBlock.THREE_COLUMNS
+                    PadBeside(block, vertical = !wide, mouse, pointer, state.tvPowerOn, onKey, maxWidth, maxHeight)
                 }
-            } else if (sideBySide) {
-                Row(horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (mouse) {
-                        Touchpad(pointer, Modifier.size(width = maxWidth / 2, height = maxHeight))
-                    } else {
-                        DPad(min(min(maxHeight, maxWidth / 2), MAX_DPAD), onKey)
-                    }
-                    SideKeys(state.tvPowerOn, onKey)
+            }
+        }
+        RemoteLayout.Wide -> Column(content) {
+            Top(compact = false)
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).then(dim), contentAlignment = Alignment.Center) {
+                if (more) {
+                    DPadAndMore(state.tvPowerOn, overBluetooth, onKey, maxWidth, maxHeight)
+                } else {
+                    PadBeside(KeyBlock.SIDE, vertical = false, mouse, pointer, state.tvPowerOn, onKey, maxWidth, maxHeight)
                 }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (mouse) {
-                        Touchpad(pointer, Modifier.size(width = maxWidth, height = maxHeight * 0.5f))
-                    } else {
-                        DPad(min(min(maxWidth * 0.85f, maxHeight * 0.5f), MAX_DPAD), onKey)
-                    }
+            }
+        }
+        is RemoteLayout.Tabletop -> Column(content) {
+            val above = (layout.hingeTop - origin.y - HINGE_MARGIN).coerceAtLeast(0.dp)
+            Column(Modifier.fillMaxWidth().height(above)) {
+                Top(compact = above < COMPACT_TOP)
+                if (mouse) Touchpad(pointer, Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp).then(dim))
+            }
+            Spacer(Modifier.height(layout.hingeBottom - layout.hingeTop + HINGE_MARGIN * 2))
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).then(dim), contentAlignment = Alignment.Center) {
+                val roomy = maxWidth >= WIDE_PANE
+                when {
+                    more && roomy -> DPadAndMore(state.tvPowerOn, overBluetooth, onKey, maxWidth, maxHeight)
+                    more -> MoreKeys(withBasics = true, state.tvPowerOn, overBluetooth, onKey, Modifier.fillMaxSize())
+                    mouse -> KeyBlockKeys(if (roomy) KeyBlock.SIDE else KeyBlock.THREE_COLUMNS, state.tvPowerOn, onKey)
+                    else -> PadBeside(
+                        if (roomy) KeyBlock.SIDE else KeyBlock.TWO_COLUMNS,
+                        vertical = false,
+                        mouse = false,
+                        pointer,
+                        state.tvPowerOn,
+                        onKey,
+                        maxWidth,
+                        maxHeight,
+                    )
+                }
+            }
+        }
+        // Absolute arrangement: the hinge is measured from the window's left edge, also in right-to-left languages.
+        is RemoteLayout.Book -> Row(content, horizontalArrangement = Arrangement.Absolute.Left) {
+            val start = (layout.hingeLeft - origin.x - HINGE_MARGIN).coerceAtLeast(0.dp)
+            Column(Modifier.width(start).fillMaxHeight()) {
+                Top(compact = false)
+                BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).then(dim), contentAlignment = Alignment.Center) {
+                    if (mouse) Touchpad(pointer, Modifier.fillMaxSize()) else DPad(min(min(maxWidth, maxHeight), MAX_DPAD), onKey)
+                }
+            }
+            Spacer(Modifier.width(layout.hingeRight - layout.hingeLeft + HINGE_MARGIN * 2))
+            Box(Modifier.weight(1f).fillMaxHeight().then(dim), contentAlignment = Alignment.Center) {
+                if (more) {
+                    MoreKeys(withBasics = true, state.tvPowerOn, overBluetooth, onKey, Modifier.fillMaxSize())
+                } else {
                     SideKeys(state.tvPowerOn, onKey)
                 }
             }
         }
     }
+}
+
+/** More mode with room for both: the D-pad beside the scrolling extra keys, which include Back, Home, volume and power. */
+@Composable
+private fun DPadAndMore(tvPowerOn: Boolean?, overBluetooth: Boolean, onKey: KeyHandler, maxWidth: Dp, maxHeight: Dp) {
+    Row(horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically) {
+        DPad(min(min(maxHeight, maxWidth / 2), MAX_DPAD), onKey)
+        MoreKeys(withBasics = true, tvPowerOn, overBluetooth, onKey, Modifier.size(width = (maxWidth / 2 - 32.dp).coerceAtLeast(0.dp), height = maxHeight))
+    }
+}
+
+@Composable
+private fun ModeChips(current: Mode, modes: Map<Mode, ModeAvailability>, onMode: (Mode) -> Unit, onHint: (String) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Mode.entries.forEach { mode ->
+            val availability = modes[mode]
+            FilterChip(
+                selected = current == mode,
+                onClick = { pickMode(mode, availability, onMode, onHint) },
+                label = { Text(mode.label, Modifier.alpha(if (availability is ModeAvailability.On) 1f else DIMMED)) },
+            )
+        }
+    }
+}
+
+/** The mode chips folded into one button, for screens too short for a row of chips. */
+@Composable
+private fun ModeButton(current: Mode, modes: Map<Mode, ModeAvailability>, onMode: (Mode) -> Unit, onHint: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { open = true }) {
+            Text(current.label)
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = "Change mode")
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            Mode.entries.forEach { mode ->
+                val availability = modes[mode]
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            if (mode == current) "${mode.label}  ✓" else mode.label,
+                            Modifier.alpha(if (availability is ModeAvailability.On) 1f else DIMMED),
+                        )
+                    },
+                    onClick = {
+                        open = false
+                        pickMode(mode, availability, onMode, onHint)
+                    },
+                )
+            }
+        }
+    }
+}
+
+private fun pickMode(mode: Mode, availability: ModeAvailability?, onMode: (Mode) -> Unit, onHint: (String) -> Unit) = when (availability) {
+    is ModeAvailability.Off -> onHint("${mode.label} unavailable. ${availability.reason}")
+    else -> onMode(mode)
 }
 
 /** One line: what the remote is connected through and the TV's power, or why it is not connected. */
@@ -216,11 +361,24 @@ private fun statusLine(serving: ModeAvailability?, status: TransportStatus?, tvN
 
 /** The current TV's name; tapping it lists the saved TVs to switch to. */
 @Composable
-private fun TvPicker(current: SavedTv?, tvs: List<SavedTv>, onSelect: (SavedTv) -> Unit, onManage: () -> Unit, modifier: Modifier) {
+private fun TvPicker(
+    current: SavedTv?,
+    tvs: List<SavedTv>,
+    onSelect: (SavedTv) -> Unit,
+    onManage: () -> Unit,
+    compact: Boolean,
+    modifier: Modifier,
+) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { open = true }.padding(vertical = 8.dp)) {
-            Text(current?.name ?: "No TV", style = MaterialTheme.typography.titleLarge)
+            Text(
+                current?.name ?: "No TV",
+                style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
             Icon(Icons.Filled.ArrowDropDown, contentDescription = "Switch TV")
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -298,24 +456,126 @@ private fun DPad(size: Dp, onKey: KeyHandler) {
     }
 }
 
+private val SIDE_KEY = Modifier.size(width = 88.dp, height = 56.dp)
+private val SIDE_SHAPE = RoundedCornerShape(16.dp)
+private val SIDE_GAP = 12.dp
+
+@Composable
+private fun BackKey(onKey: KeyHandler, modifier: Modifier, shape: Shape) =
+    KeyButton(RemoteKey.BACK, "Back", onKey, modifier, shape) { KeyIcon(Icons.AutoMirrored.Filled.ArrowBack) }
+
+@Composable
+private fun HomeKey(onKey: KeyHandler, modifier: Modifier, shape: Shape) =
+    KeyButton(RemoteKey.HOME, "Home", onKey, modifier, shape) { KeyIcon(Icons.Filled.Home) }
+
 @Composable
 private fun SideKeys(tvPowerOn: Boolean?, onKey: KeyHandler) {
-    val keySize = Modifier.size(width = 88.dp, height = 56.dp)
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            KeyButton(RemoteKey.BACK, "Back", onKey, keySize, RoundedCornerShape(16.dp)) { KeyIcon(Icons.AutoMirrored.Filled.ArrowBack) }
-            KeyButton(RemoteKey.HOME, "Home", onKey, keySize, RoundedCornerShape(16.dp)) { KeyIcon(Icons.Filled.Home) }
+    Column(verticalArrangement = Arrangement.spacedBy(SIDE_GAP), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(horizontalArrangement = Arrangement.spacedBy(SIDE_GAP)) {
+            BackKey(onKey, SIDE_KEY, SIDE_SHAPE)
+            HomeKey(onKey, SIDE_KEY, SIDE_SHAPE)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            KeyButton(RemoteKey.VOLUME_DOWN, "Volume down", onKey, keySize, RoundedCornerShape(16.dp)) { Text("Vol −") }
-            KeyButton(RemoteKey.VOLUME_UP, "Volume up", onKey, keySize, RoundedCornerShape(16.dp)) { Text("Vol +") }
+        Row(horizontalArrangement = Arrangement.spacedBy(SIDE_GAP)) {
+            KeyButton(RemoteKey.VOLUME_DOWN, "Volume down", onKey, SIDE_KEY, SIDE_SHAPE) { Text("Vol −") }
+            KeyButton(RemoteKey.VOLUME_UP, "Volume up", onKey, SIDE_KEY, SIDE_SHAPE) { Text("Vol +") }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            KeyButton(RemoteKey.MUTE, "Mute", onKey, keySize, RoundedCornerShape(16.dp)) { Text("Mute") }
-            KeyButton(RemoteKey.PLAY_PAUSE, "Play or pause", onKey, keySize, RoundedCornerShape(16.dp)) { Text("Play ⏯") }
+        Row(horizontalArrangement = Arrangement.spacedBy(SIDE_GAP)) {
+            KeyButton(RemoteKey.MUTE, "Mute", onKey, SIDE_KEY, SIDE_SHAPE) { Text("Mute") }
+            KeyButton(RemoteKey.PLAY_PAUSE, "Play or pause", onKey, SIDE_KEY, SIDE_SHAPE) { Text("Play ⏯") }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PowerKey(tvPowerOn, onKey, keySize, RoundedCornerShape(16.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(SIDE_GAP)) {
+            PowerKey(tvPowerOn, onKey, SIDE_KEY, SIDE_SHAPE)
+        }
+    }
+}
+
+/**
+ * Tall phone layout, bottom-aligned so the D-pad sits in the lower half within thumb reach:
+ * volume, mute, play and power above it, Back and Home below it.
+ */
+@Composable
+private fun ThumbKeys(tvPowerOn: Boolean?, onKey: KeyHandler, maxWidth: Dp, maxHeight: Dp) {
+    // Two key rows above, one below, and the gaps between them.
+    val keys = 56.dp * 3 + SIDE_GAP + 24.dp * 2
+    Column(verticalArrangement = Arrangement.spacedBy(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(verticalArrangement = Arrangement.spacedBy(SIDE_GAP), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(horizontalArrangement = Arrangement.spacedBy(SIDE_GAP)) {
+                KeyButton(RemoteKey.MUTE, "Mute", onKey, SIDE_KEY, SIDE_SHAPE) { Text("Mute") }
+                KeyButton(RemoteKey.VOLUME_DOWN, "Volume down", onKey, SIDE_KEY, SIDE_SHAPE) { Text("Vol −") }
+                KeyButton(RemoteKey.VOLUME_UP, "Volume up", onKey, SIDE_KEY, SIDE_SHAPE) { Text("Vol +") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(SIDE_GAP)) {
+                KeyButton(RemoteKey.PLAY_PAUSE, "Play or pause", onKey, SIDE_KEY, SIDE_SHAPE) { Text("Play ⏯") }
+                PowerKey(tvPowerOn, onKey, SIDE_KEY, SIDE_SHAPE)
+            }
+        }
+        DPad(min(min(maxWidth * 0.85f, maxHeight - keys), MAX_DPAD).coerceAtLeast(0.dp), onKey)
+        Row(horizontalArrangement = Arrangement.spacedBy(SIDE_GAP)) {
+            BackKey(onKey, SIDE_KEY, SIDE_SHAPE)
+            HomeKey(onKey, SIDE_KEY, SIDE_SHAPE)
+        }
+    }
+}
+
+/** A block of keys beside the D-pad, with its size so the D-pad gets the rest. */
+private enum class KeyBlock(val width: Dp, val height: Dp) {
+    SIDE(88.dp * 2 + SIDE_GAP, 56.dp * 4 + SIDE_GAP * 3),
+    TWO_COLUMNS(COMPACT_KEY_WIDTH * 2 + COMPACT_GAP, COMPACT_KEY_HEIGHT * 3 + COMPACT_GAP * 2),
+    THREE_COLUMNS(COMPACT_KEY_WIDTH * 3 + COMPACT_GAP * 2, COMPACT_KEY_HEIGHT * 2 + COMPACT_GAP),
+}
+
+@Composable
+private fun KeyBlockKeys(block: KeyBlock, tvPowerOn: Boolean?, onKey: KeyHandler) {
+    if (block == KeyBlock.SIDE) return SideKeys(tvPowerOn, onKey)
+    val size = Modifier.size(width = COMPACT_KEY_WIDTH, height = COMPACT_KEY_HEIGHT)
+    val shape = RoundedCornerShape(12.dp)
+    val keys: List<@Composable () -> Unit> = listOf(
+        { BackKey(onKey, size, shape) },
+        { HomeKey(onKey, size, shape) },
+        { PowerKey(tvPowerOn, onKey, size, shape) },
+        { KeyButton(RemoteKey.VOLUME_DOWN, "Volume down", onKey, size, shape) { Text("Vol −") } },
+        { KeyButton(RemoteKey.VOLUME_UP, "Volume up", onKey, size, shape) { Text("Vol +") } },
+        { KeyButton(RemoteKey.MUTE, "Mute", onKey, size, shape) { Text("Mute") } },
+    )
+    // Two columns: Back and Home on top, then volume, then mute and power.
+    val rows = if (block == KeyBlock.THREE_COLUMNS) keys.chunked(3) else listOf(listOf(keys[0], keys[1]), listOf(keys[3], keys[4]), listOf(keys[5], keys[2]))
+    Column(verticalArrangement = Arrangement.spacedBy(COMPACT_GAP)) {
+        rows.forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(COMPACT_GAP)) { row.forEach { it() } } }
+    }
+}
+
+/** The D-pad, or the touchpad in mouse mode, beside or above [block], filling [maxWidth] by [maxHeight]. */
+@Composable
+private fun PadBeside(
+    block: KeyBlock,
+    vertical: Boolean,
+    mouse: Boolean,
+    pointer: PointerActions,
+    tvPowerOn: Boolean?,
+    onKey: KeyHandler,
+    maxWidth: Dp,
+    maxHeight: Dp,
+) {
+    val gap = if (block == KeyBlock.SIDE) 32.dp else 16.dp
+    // A window smaller than the keys gets a zero-size pad rather than a negative size, which Compose rejects.
+    val padWidth = (if (vertical) maxWidth else maxWidth - block.width - gap).coerceAtLeast(0.dp)
+    val padHeight = (if (vertical) maxHeight - block.height - gap else maxHeight).coerceAtLeast(0.dp)
+    val pad = @Composable {
+        if (mouse) {
+            Touchpad(pointer, Modifier.size(width = padWidth, height = padHeight))
+        } else {
+            DPad(min(min(padWidth, padHeight), MAX_DPAD), onKey)
+        }
+    }
+    if (vertical) {
+        Column(verticalArrangement = Arrangement.spacedBy(gap), horizontalAlignment = Alignment.CenterHorizontally) {
+            pad()
+            KeyBlockKeys(block, tvPowerOn, onKey)
+        }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
+            pad()
+            KeyBlockKeys(block, tvPowerOn, onKey)
         }
     }
 }
@@ -431,7 +691,7 @@ private enum class Gesture { TAP, LONG_PRESS, DRAG, SCROLL }
 
 /**
  * Drag moves the pointer, tap is a left click, long press a right click, two-finger drag scrolls.
- * Movement is in TV pixels, scaled by [TV_WIDTH_PX] / [COVER_WIDTH_DP].
+ * Movement is in TV pixels, scaled by [TV_WIDTH_PX] / [PHONE_WIDTH_DP].
  */
 @Composable
 private fun Touchpad(actions: PointerActions, modifier: Modifier) {
@@ -443,7 +703,7 @@ private fun Touchpad(actions: PointerActions, modifier: Modifier) {
         modifier = modifier
             .semantics { contentDescription = "Touchpad" }
             .pointerInput(Unit) {
-                val tvPxPerPx = TV_WIDTH_PX / (COVER_WIDTH_DP * density)
+                val tvPxPerPx = TV_WIDTH_PX / (PHONE_WIDTH_DP * density)
                 val scrollStepPx = SCROLL_STEP.toPx()
                 awaitEachGesture {
                     awaitFirstDown()
@@ -584,11 +844,11 @@ private fun previewState(mode: Mode): RemoteState {
 }
 
 @Composable
-private fun PreviewRemote(mode: Mode, sideBySide: Boolean) {
+private fun PreviewRemote(mode: Mode, layout: RemoteLayout) {
     val tvs = listOf(SavedTv("1", "Living room", null, null), SavedTv("2", "Bedroom", null, null))
     RemoteScreen(
         previewState(mode),
-        sideBySide = sideBySide,
+        layout = layout,
         currentTv = tvs[0],
         tvs = tvs,
         onSelectTv = {},
@@ -604,16 +864,16 @@ private fun PreviewRemote(mode: Mode, sideBySide: Boolean) {
 
 @Preview(widthDp = 360, heightDp = 780)
 @Composable
-private fun RemoteCoverPreview() {
+private fun RemotePhonePreview() {
     MaterialTheme(colorScheme = darkColorScheme()) {
-        Surface { PreviewRemote(Mode.SIMPLE, sideBySide = false) }
+        Surface { PreviewRemote(Mode.SIMPLE, RemoteLayout.Stacked) }
     }
 }
 
 @Preview(widthDp = 840, heightDp = 760)
 @Composable
-private fun RemoteInnerPreview() {
+private fun RemoteWidePreview() {
     MaterialTheme(colorScheme = darkColorScheme()) {
-        Surface { PreviewRemote(Mode.KEYBOARD, sideBySide = true) }
+        Surface { PreviewRemote(Mode.KEYBOARD, RemoteLayout.Wide) }
     }
 }

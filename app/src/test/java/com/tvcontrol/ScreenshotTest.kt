@@ -11,7 +11,9 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
+import androidx.compose.ui.unit.dp
 import com.tvcontrol.ui.PointerActions
+import com.tvcontrol.ui.RemoteLayout
 import com.tvcontrol.ui.RemoteScreen
 import org.junit.Rule
 import org.junit.Test
@@ -29,7 +31,7 @@ import java.io.File
 @OptIn(ExperimentalRoborazziApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], application = Application::class, qualifiers = COVER)
+@Config(sdk = [34], application = Application::class, qualifiers = PHONE)
 class ScreenshotTest {
     @get:Rule val compose = createComposeRule()
 
@@ -41,46 +43,74 @@ class ScreenshotTest {
     )
 
     @Test
-    fun coverConnected() = remote("remote-cover.png", Mode.SIMPLE, sideBySide = false, wifi = TransportStatus.Connected(tvPowerOn = true))
+    fun phoneConnected() = remote("remote-phone.png", Mode.SIMPLE, RemoteLayout.Stacked, wifi = TransportStatus.Connected(tvPowerOn = true))
 
     @Test
-    fun coverNotConnected() = remote(
+    fun phoneNotConnected() = remote(
         "remote-not-connected.png",
         Mode.SIMPLE,
-        sideBySide = false,
+        RemoteLayout.Stacked,
         wifi = TransportStatus.Unavailable("TV not reachable; retrying in 10 s"),
         bluetooth = TransportStatus.Unavailable("TV not paired"),
     )
 
     @Test
-    fun coverMouse() = remote(
+    fun phoneMouse() = remote(
         "remote-mouse.png",
         Mode.MOUSE,
-        sideBySide = false,
+        RemoteLayout.Stacked,
         wifi = TransportStatus.Connected(tvPowerOn = true),
         bluetooth = TransportStatus.Connected(),
     )
 
     @Test
-    fun coverMore() = remote("remote-more.png", Mode.MORE, sideBySide = false, wifi = TransportStatus.Connected(tvPowerOn = true))
+    fun phoneMore() = remote("remote-phone-more.png", Mode.MORE, RemoteLayout.Stacked, wifi = TransportStatus.Connected(tvPowerOn = true))
 
     @Test
-    @Config(qualifiers = INNER)
-    fun innerMore() = remote("remote-inner-more.png", Mode.MORE, sideBySide = true, wifi = TransportStatus.Connected(tvPowerOn = true))
+    @Config(qualifiers = FLIP_COVER)
+    fun flipCover() = remote("remote-flip-cover.png", Mode.SIMPLE, RemoteLayout.Short, wifi = TransportStatus.Connected(tvPowerOn = true))
 
     @Test
-    @Config(qualifiers = INNER)
-    fun innerKeyboard() = remote(
-        "remote-inner-keyboard.png",
+    @Config(qualifiers = POPUP)
+    fun popUp() = remote("remote-popup.png", Mode.SIMPLE, RemoteLayout.Short, wifi = TransportStatus.Connected(tvPowerOn = true))
+
+    @Test
+    @Config(qualifiers = LANDSCAPE)
+    fun landscape() = remote("remote-landscape.png", Mode.SIMPLE, RemoteLayout.Short, wifi = TransportStatus.Connected(tvPowerOn = true))
+
+    @Test
+    @Config(qualifiers = WIDE)
+    fun wideMore() = remote("remote-wide-more.png", Mode.MORE, RemoteLayout.Wide, wifi = TransportStatus.Connected(tvPowerOn = true))
+
+    @Test
+    @Config(qualifiers = WIDE)
+    fun wideKeyboard() = remote(
+        "remote-wide-keyboard.png",
         Mode.KEYBOARD,
-        sideBySide = true,
+        RemoteLayout.Wide,
         wifi = TransportStatus.Connected(tvPowerOn = true, textFieldFocused = true),
     )
+
+    @Test
+    fun tabletop() = remote("remote-tabletop.png", Mode.SIMPLE, FLIP_TABLETOP, wifi = TransportStatus.Connected(tvPowerOn = true))
+
+    @Test
+    fun tabletopMouse() = remote(
+        "remote-tabletop-mouse.png",
+        Mode.MOUSE,
+        FLIP_TABLETOP,
+        wifi = TransportStatus.Connected(tvPowerOn = true),
+        bluetooth = TransportStatus.Connected(),
+    )
+
+    @Test
+    @Config(qualifiers = WIDE)
+    fun book() = remote("remote-book.png", Mode.SIMPLE, FOLD_BOOK, wifi = TransportStatus.Connected(tvPowerOn = true))
 
     private fun remote(
         file: String,
         mode: Mode,
-        sideBySide: Boolean,
+        layout: RemoteLayout,
         wifi: TransportStatus,
         bluetooth: TransportStatus = TransportStatus.Unavailable("TV not connected"),
     ) {
@@ -88,7 +118,7 @@ class ScreenshotTest {
         show {
             RemoteScreen(
                 state = state,
-                sideBySide = sideBySide,
+                layout = layout,
                 currentTv = tvs[0],
                 tvs = tvs,
                 onSelectTv = {},
@@ -116,6 +146,14 @@ class ScreenshotTest {
     }
 }
 
-// Galaxy Z Fold 7 in dp, roughly: the cover screen, and the inner screen held upright.
-private const val COVER = "w411dp-h914dp-xxhdpi"
-private const val INNER = "w840dp-h900dp-xhdpi"
+// Window sizes in dp, roughly. PHONE: a slab phone or a flip's inner screen. FLIP_COVER: a 4.1-inch cover
+// screen (948 x 1048 px). POPUP: a pop-up window. WIDE: a fold's inner screen held upright.
+private const val PHONE = "w411dp-h914dp-xxhdpi"
+private const val FLIP_COVER = "w360dp-h400dp-xxhdpi"
+private const val POPUP = "w360dp-h560dp-xhdpi"
+private const val LANDSCAPE = "w914dp-h411dp-land-xxhdpi"
+private const val WIDE = "w840dp-h900dp-xhdpi"
+
+// Half-opened, with the hinge across the middle of the window.
+private val FLIP_TABLETOP = RemoteLayout.Tabletop(457.dp, 457.dp)
+private val FOLD_BOOK = RemoteLayout.Book(420.dp, 420.dp)
