@@ -63,7 +63,7 @@ Under it are the three modes:
 
 | Mode | What you get | Connection |
 |---|---|---|
-| **Remote** | D-pad, OK, Back, Home, volume, mute, play/pause, power. A text field (type and tap **Send**, plus **⌫** and **Enter**) shows up whenever the TV can take text | Wi-Fi, or Bluetooth when Wi-Fi is not there. Text goes over Wi-Fi once the TV has a text field selected, otherwise over Bluetooth if it is connected |
+| **Remote** | D-pad, OK, Back, Home, volume, mute, play/pause, power. A text field (type and tap **Send**, plus **⌫** and **Enter**) shows up whenever the TV can take text | Wi-Fi, or Bluetooth when Wi-Fi is not there. Text goes over Wi-Fi once the TV has a text field selected, or over Bluetooth while Wi-Fi is not connected |
 | **More** | The rest of a TV remote: Input and HDMI 1–4, numbers, Ch ±, colour keys, Guide, Info, subtitles, audio track, menu, media keys | Wi-Fi, or Bluetooth when Wi-Fi is not there; inputs, Setup, TV and Audio need Wi-Fi and are dimmed over Bluetooth |
 | **Mouse** | A touchpad: drag to move, tap to click, long-press to right-click, two fingers to scroll | Bluetooth only |
 
@@ -103,7 +103,7 @@ The layout follows the window, on any phone:
   lower half, with Back and Home under it.
 - A short or square window (a flip's cover screen, a pop-up window, landscape): the modes move
   behind one button next to the TV name, and the D-pad sits beside Back, Home, volume and power.
-  The Mouse chip next to that button switches between Remote and Mouse in one tap.
+  The Mouse chip next to that button switches to Mouse in one tap, and back to the mode you had.
 - A wide window (a fold's inner screen, a tablet): the D-pad and the keys side by side. In More
   mode the D-pad stays next to the extra keys.
 - Half-opened like a laptop (tabletop): the status and the touchpad or text field above the hinge,

@@ -78,7 +78,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/key_widget_info" />
+                android:resource="@xml/key_widget_up" />
         </receiver>
         <receiver
             android:name=".DownKeyWidget"
@@ -89,7 +89,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/key_widget_info" />
+                android:resource="@xml/key_widget_down" />
         </receiver>
         <receiver
             android:name=".LeftKeyWidget"
@@ -100,7 +100,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/key_widget_info" />
+                android:resource="@xml/key_widget_left" />
         </receiver>
         <receiver
             android:name=".RightKeyWidget"
@@ -111,7 +111,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/key_widget_info" />
+                android:resource="@xml/key_widget_right" />
         </receiver>
         <receiver
             android:name=".OkKeyWidget"
@@ -122,7 +122,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/key_widget_info" />
+                android:resource="@xml/key_widget_ok" />
         </receiver>
         <receiver
             android:name=".BackKeyWidget"
@@ -133,7 +133,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/key_widget_info" />
+                android:resource="@xml/key_widget_back" />
         </receiver>
         <receiver
             android:name=".HomeKeyWidget"
@@ -144,7 +144,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/key_widget_info" />
+                android:resource="@xml/key_widget_home" />
         </receiver>
         <receiver
             android:name=".VolumeDownKeyWidget"
@@ -155,7 +155,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/key_widget_info" />
+                android:resource="@xml/key_widget_volume_down" />
         </receiver>
         <receiver
             android:name=".VolumeUpKeyWidget"
@@ -166,7 +166,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/key_widget_info" />
+                android:resource="@xml/key_widget_volume_up" />
         </receiver>
         <receiver
             android:name=".MuteKeyWidget"
@@ -177,7 +177,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/key_widget_info" />
+                android:resource="@xml/key_widget_mute" />
         </receiver>
         <receiver
             android:name=".PlayPauseKeyWidget"
@@ -188,7 +188,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/key_widget_info" />
+                android:resource="@xml/key_widget_play_pause" />
         </receiver>
         <receiver
             android:name=".PowerKeyWidget"
@@ -199,7 +199,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/key_widget_info" />
+                android:resource="@xml/key_widget_power" />
         </receiver>
 
         <receiver

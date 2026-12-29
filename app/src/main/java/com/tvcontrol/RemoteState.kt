@@ -43,12 +43,13 @@ fun enabledModes(state: RemoteState): Map<Mode, ModeAvailability> = Mode.entries
 }
 
 /**
- * Where typed text goes in remote mode: Wi-Fi once the TV reports a focused text field, otherwise
- * Bluetooth, which types any US keyboard character. Null hides the text field.
+ * Where typed text goes in remote mode: Wi-Fi once the TV reports a focused text field. Bluetooth,
+ * which types any US keyboard character, only while Wi-Fi is down: it stays connected next to Wi-Fi,
+ * so the field would never hide. Null hides the text field.
  */
 fun textTransport(state: RemoteState): TransportKind? = when {
     state.mode != Mode.SIMPLE -> null
-    state.wifi.connected() && state.wifi.textFieldFocused() -> TransportKind.WIFI
+    state.wifi.connected() -> TransportKind.WIFI.takeIf { state.wifi.textFieldFocused() }
     state.bluetooth.connected() -> TransportKind.BLUETOOTH
     else -> null
 }

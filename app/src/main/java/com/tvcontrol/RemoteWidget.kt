@@ -72,17 +72,16 @@ class RemoteWidget : AppWidgetProvider() {
 
 /**
  * A widget with one key, so the user lays out their own remote from several. The widget picker lists
- * providers, so each key has its own subclass and manifest entry.
+ * providers, so each key has its own subclass and manifest entry, and its own layout, which is also
+ * its picker preview.
  */
-abstract class KeyWidget(private val key: RemoteKey, private val text: String) : AppWidgetProvider() {
+abstract class KeyWidget(private val key: RemoteKey, private val layout: Int) : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
         RemoteService.running.value?.let { return it.refreshWidget() }
         manager.updateAppWidget(appWidgetIds, views(context, connected = false))
     }
 
-    fun views(context: Context, connected: Boolean) = RemoteViews(context.packageName, R.layout.widget_one_key).apply {
-        setTextViewText(R.id.widget_one_key, text)
-        setContentDescription(R.id.widget_one_key, key.name.lowercase().replace('_', ' '))
+    fun views(context: Context, connected: Boolean) = RemoteViews(context.packageName, layout).apply {
         setFloat(R.id.widget_one_key, "setAlpha", if (connected) 1f else 0.5f)
         setOnClickPendingIntent(R.id.widget_one_key, RemoteWidget.keyIntent(context, key))
     }
@@ -99,18 +98,18 @@ abstract class KeyWidget(private val key: RemoteKey, private val text: String) :
     }
 }
 
-class UpKeyWidget : KeyWidget(RemoteKey.UP, "▲")
-class DownKeyWidget : KeyWidget(RemoteKey.DOWN, "▼")
-class LeftKeyWidget : KeyWidget(RemoteKey.LEFT, "◀")
-class RightKeyWidget : KeyWidget(RemoteKey.RIGHT, "▶")
-class OkKeyWidget : KeyWidget(RemoteKey.OK, "OK")
-class BackKeyWidget : KeyWidget(RemoteKey.BACK, "Back")
-class HomeKeyWidget : KeyWidget(RemoteKey.HOME, "Home")
-class VolumeDownKeyWidget : KeyWidget(RemoteKey.VOLUME_DOWN, "Vol −")
-class VolumeUpKeyWidget : KeyWidget(RemoteKey.VOLUME_UP, "Vol +")
-class MuteKeyWidget : KeyWidget(RemoteKey.MUTE, "Mute")
-class PlayPauseKeyWidget : KeyWidget(RemoteKey.PLAY_PAUSE, "⏯")
-class PowerKeyWidget : KeyWidget(RemoteKey.POWER, "Power")
+class UpKeyWidget : KeyWidget(RemoteKey.UP, R.layout.widget_key_up)
+class DownKeyWidget : KeyWidget(RemoteKey.DOWN, R.layout.widget_key_down)
+class LeftKeyWidget : KeyWidget(RemoteKey.LEFT, R.layout.widget_key_left)
+class RightKeyWidget : KeyWidget(RemoteKey.RIGHT, R.layout.widget_key_right)
+class OkKeyWidget : KeyWidget(RemoteKey.OK, R.layout.widget_key_ok)
+class BackKeyWidget : KeyWidget(RemoteKey.BACK, R.layout.widget_key_back)
+class HomeKeyWidget : KeyWidget(RemoteKey.HOME, R.layout.widget_key_home)
+class VolumeDownKeyWidget : KeyWidget(RemoteKey.VOLUME_DOWN, R.layout.widget_key_volume_down)
+class VolumeUpKeyWidget : KeyWidget(RemoteKey.VOLUME_UP, R.layout.widget_key_volume_up)
+class MuteKeyWidget : KeyWidget(RemoteKey.MUTE, R.layout.widget_key_mute)
+class PlayPauseKeyWidget : KeyWidget(RemoteKey.PLAY_PAUSE, R.layout.widget_key_play_pause)
+class PowerKeyWidget : KeyWidget(RemoteKey.POWER, R.layout.widget_key_power)
 
 /** Widget keys. A widget click lets the app start its foreground service from the background. */
 class KeyReceiver : BroadcastReceiver() {

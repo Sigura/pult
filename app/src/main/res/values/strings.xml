@@ -11,7 +11,6 @@
     <string name="widget_description">D-pad, volume and power, also for the Flip cover screen</string>
     <string name="widget_no_tv">No TV yet</string>
     <string name="widget_not_connected">%1$s · not connected</string>
-    <string name="widget_key_preview">TV</string>
     <string name="widget_key_description">One TV key; add several to lay out your own remote</string>
     <string name="widget_key_up">TV Up</string>
     <string name="widget_key_down">TV Down</string>

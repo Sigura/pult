@@ -41,7 +41,7 @@ Open: the box's make and model, needed only if power-on or Bluetooth pairing fai
 
 The user picks a mode (remote, more, mouse). The app picks the transport: Wi-Fi first for
 remote and more, Bluetooth for mouse. Remote mode shows a text field while the TV can take text
-(a focused field over Wi-Fi, or Bluetooth connected). A mode with no transport is greyed out with a one-line
+(a focused field over Wi-Fi, or Bluetooth connected while Wi-Fi is not). A mode with no transport is greyed out with a one-line
 reason. The app opens straight to the last mode and the last TV.
 
 ## What the original plan missed

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Shared by every one-key widget; the receiver's label names the key in the widget picker. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="40dp"
     android:minHeight="40dp"
@@ -7,7 +6,7 @@
     android:targetCellHeight="1"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen|keyguard"
-    android:initialLayout="@layout/widget_one_key"
-    android:previewLayout="@layout/widget_one_key"
+    android:initialLayout="@layout/widget_key_volume_up"
+    android:previewLayout="@layout/widget_key_volume_up"
     android:description="@string/widget_key_description"
     android:updatePeriodMillis="0" />

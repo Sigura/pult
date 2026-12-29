@@ -42,6 +42,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -167,6 +168,10 @@ fun RemoteScreen(
         }
     }
     val onHint: (String) -> Unit = { hint = it }
+    // Here rather than in the text field, which leaves the screen when the TV closes its own field.
+    var draft by rememberSaveable { mutableStateOf("") }
+    var beforeMouse by rememberSaveable { mutableStateOf(Mode.SIMPLE) }
+    LaunchedEffect(state.mode) { if (state.mode != Mode.MOUSE) beforeMouse = state.mode }
     val keyboard = textTransport(state) != null
     val mouse = state.mode == Mode.MOUSE && modes[Mode.MOUSE] is ModeAvailability.On
     val more = state.mode == Mode.MORE
@@ -179,7 +184,7 @@ fun RemoteScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             TvPicker(currentTv, tvs, onSelectTv, onManageTvs, compact, Modifier.weight(1f))
             if (compact) {
-                MouseToggle(state.mode, modes, onMode, onHint)
+                MouseToggle(state.mode, beforeMouse, modes, onMode, onHint)
                 ModeButton(state.mode, modes, onMode, onHint)
             }
             IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = "Settings") }
@@ -196,7 +201,7 @@ fun RemoteScreen(
             )
             if (!connected) TextButton(onClick = onRetry) { Text("Retry") }
         }
-        if (keyboard) TextInput({ text -> onText(text)?.let(onHint) }, onKey)
+        if (keyboard) TextInput(draft, { draft = it }, { text -> onText(text)?.let(onHint) }, onKey)
     }
 
     // The content's top-left in the window, to stop the panes at the hinge.
@@ -309,10 +314,10 @@ private fun ModeChips(current: Mode, modes: Map<Mode, ModeAvailability>, onMode:
     }
 }
 
-/** One tap between Simple and Mouse, the two modes a short screen switches between most. */
+/** One tap into Mouse, and one back to the mode used before it. */
 @Composable
-private fun MouseToggle(current: Mode, modes: Map<Mode, ModeAvailability>, onMode: (Mode) -> Unit, onHint: (String) -> Unit) {
-    val target = if (current == Mode.MOUSE) Mode.SIMPLE else Mode.MOUSE
+private fun MouseToggle(current: Mode, beforeMouse: Mode, modes: Map<Mode, ModeAvailability>, onMode: (Mode) -> Unit, onHint: (String) -> Unit) {
+    val target = if (current == Mode.MOUSE) beforeMouse else Mode.MOUSE
     FilterChip(
         selected = current == Mode.MOUSE,
         onClick = { pickMode(target, modes[target], onMode, onHint) },
@@ -325,10 +330,8 @@ private fun MouseToggle(current: Mode, modes: Map<Mode, ModeAvailability>, onMod
 private fun ModeButton(current: Mode, modes: Map<Mode, ModeAvailability>, onMode: (Mode) -> Unit, onHint: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        TextButton(onClick = { open = true }) {
-            Text(current.label)
-            Icon(Icons.Filled.ArrowDropDown, contentDescription = "Change mode")
-        }
+        // Icon only: the Mouse chip beside it already names the mode, and the room goes to the TV name.
+        IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "Change mode") }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             Mode.entries.forEach { mode ->
                 val availability = modes[mode]
@@ -417,20 +420,19 @@ private fun TvPicker(
     }
 }
 
-/** Shown in remote mode while the TV can take text: typed text goes to the TV on Send. Saved across fold and unfold. */
+/** Shown in remote mode while the TV can take text: typed text goes to the TV on Send. */
 @Composable
-private fun TextInput(onText: (String) -> Unit, onKey: KeyHandler) {
-    var text by rememberSaveable { mutableStateOf("") }
+private fun TextInput(text: String, onTextChange: (String) -> Unit, onText: (String) -> Unit, onKey: KeyHandler) {
     val send = {
         if (text.isNotEmpty()) {
             onText(text)
-            text = ""
+            onTextChange("")
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         OutlinedTextField(
             value = text,
-            onValueChange = { text = it },
+            onValueChange = onTextChange,
             singleLine = true,
             placeholder = { Text("Text for the TV") },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
