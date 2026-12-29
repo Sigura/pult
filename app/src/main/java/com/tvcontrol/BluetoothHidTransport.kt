@@ -150,7 +150,9 @@ class BluetoothHidTransport(private val context: Context, private val logger: Pr
                 addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
                 addAction(BluetoothHidDevice.ACTION_CONNECTION_STATE_CHANGED)
             }
-            context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            // Bond and HID connection broadcasts come from the Bluetooth app (its own UID, not the system's),
+            // which Android does not deliver to a non-exported receiver. Each one only triggers a re-read.
+            context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
         }
         ensureRegistered()
         update()
@@ -205,18 +207,17 @@ class BluetoothHidTransport(private val context: Context, private val logger: Pr
         }
     }
 
-    override fun sendText(text: String) {
-        val device = connectedTarget() ?: return logger.error("Bluetooth: not connected, dropped text")
+    override fun sendText(text: String): String? {
+        val device = connectedTarget() ?: run {
+            logger.error("Bluetooth: not connected, dropped text")
+            return null
+        }
+        val skipped = text.filter { usKeyboardUsage(it) == null }
         scope.launch {
             // Reports sent in a burst can be dropped; a short gap keeps each press and release.
             typing.withLock {
                 for (c in text) {
-                    val mapped = usKeyboardUsage(c)
-                    if (mapped == null) {
-                        logger.info("Bluetooth: skipped a character with no US key")
-                        continue
-                    }
-                    val (usage, shift) = mapped
+                    val (usage, shift) = usKeyboardUsage(c) ?: continue
                     sendReport(device, HidDescriptor.KEYBOARD_ID, keyboardReport(if (shift) MODIFIER_LEFT_SHIFT else 0, usage))
                     delay(TYPING_GAP_MS)
                     sendReport(device, HidDescriptor.KEYBOARD_ID, keyboardReport(0, 0))
@@ -224,6 +225,9 @@ class BluetoothHidTransport(private val context: Context, private val logger: Pr
                 }
             }
         }
+        if (skipped.isEmpty()) return null
+        logger.info("Bluetooth: skipped ${skipped.length} characters with no US key")
+        return "Not sent: $skipped. Bluetooth types only what a US keyboard has."
     }
 
     override fun movePointer(dx: Int, dy: Int) {
@@ -241,8 +245,14 @@ class BluetoothHidTransport(private val context: Context, private val logger: Pr
 
     override fun click(right: Boolean) {
         val device = connectedTarget() ?: return logger.error("Bluetooth: not connected, dropped click")
-        sendReport(device, HidDescriptor.MOUSE_ID, mouseReport(if (right) 0x02 else 0x01, 0, 0, 0))
-        sendReport(device, HidDescriptor.MOUSE_ID, mouseReport(0, 0, 0, 0))
+        scope.launch {
+            typing.withLock {
+                sendReport(device, HidDescriptor.MOUSE_ID, mouseReport(if (right) 0x02 else 0x01, 0, 0, 0))
+                delay(TYPING_GAP_MS)
+                sendReport(device, HidDescriptor.MOUSE_ID, mouseReport(0, 0, 0, 0))
+                delay(TYPING_GAP_MS)
+            }
+        }
     }
 
     override fun scroll(steps: Int) {

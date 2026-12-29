@@ -2,6 +2,7 @@ package com.tvcontrol
 
 import android.content.Context
 import android.util.Base64
+import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
@@ -18,7 +19,6 @@ import java.io.ByteArrayInputStream
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 
-private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 private val MODE = stringPreferencesKey("mode")
 private val TVS = stringPreferencesKey("tvs")
 private val CURRENT_TV = stringPreferencesKey("current_tv")
@@ -38,7 +38,38 @@ data class WifiEndpoint(val host: String, val port: Int, val certificate: String
     }
 }
 
-data class SavedTv(val id: String, val name: String, val wifi: WifiEndpoint?, val bluetoothAddress: String?)
+/** [wakeMac]: if set, Power on a TV that is off also sends a Wake-on-LAN packet to it. */
+data class SavedTv(
+    val id: String,
+    val name: String,
+    val wifi: WifiEndpoint?,
+    val bluetoothAddress: String?,
+    val wakeMac: String? = null,
+)
+
+/** The Wake-on-LAN MAC used to be one global setting; it moves to the current TV once there is one. */
+private object WakeMacMigration : DataMigration<Preferences> {
+    override suspend fun shouldMigrate(currentData: Preferences) =
+        currentData[WAKE_MAC] != null && decodeTvs(currentData[TVS]).isNotEmpty()
+
+    override suspend fun migrate(currentData: Preferences): Preferences {
+        val prefs = currentData.toMutablePreferences()
+        val mac = prefs.remove(WAKE_MAC).orEmpty()
+        val tvs = decodeTvs(prefs[TVS])
+        val current = tvs.firstOrNull { it.id == prefs[CURRENT_TV] } ?: tvs.first()
+        if (mac.isNotBlank() && current.wakeMac == null) {
+            prefs.putTvs(tvs.map { if (it.id == current.id) it.copy(wakeMac = mac) else it })
+        }
+        return prefs.toPreferences()
+    }
+
+    override suspend fun cleanUp() = Unit
+}
+
+private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(
+    name = "settings",
+    produceMigrations = { listOf(WakeMacMigration) },
+)
 
 class Settings(context: Context) {
     private val store = context.applicationContext.settingsStore
@@ -54,9 +85,6 @@ class Settings(context: Context) {
         val tvs = decodeTvs(prefs[TVS])
         tvs.firstOrNull { it.id == prefs[CURRENT_TV] } ?: tvs.firstOrNull()
     }.distinctUntilChanged()
-
-    /** Wake-on-LAN MAC address, empty when not set. */
-    val wakeMac: Flow<String> = store.data.map { it[WAKE_MAC].orEmpty() }.distinctUntilChanged()
 
     val notificationsAsked: Flow<Boolean> = store.data.map { it[NOTIFICATIONS_ASKED] == true }
 
@@ -83,6 +111,13 @@ class Settings(context: Context) {
         }
     }
 
+    /** Applies [change] to the saved TV as stored now, so edits made meanwhile (a new address) are kept. */
+    suspend fun updateTv(id: String, change: (SavedTv) -> SavedTv) {
+        store.edit { prefs ->
+            prefs.putTvs(decodeTvs(prefs[TVS]).map { if (it.id == id) change(it) else it })
+        }
+    }
+
     suspend fun removeTv(id: String) {
         store.edit { prefs ->
             val tvs = decodeTvs(prefs[TVS]).filter { it.id != id }
@@ -96,10 +131,6 @@ class Settings(context: Context) {
     suspend fun setCurrentTv(id: String) {
         store.edit { it[CURRENT_TV] = id }
     }
-
-    suspend fun setWakeMac(mac: String) {
-        store.edit { it[WAKE_MAC] = mac }
-    }
 }
 
 private fun MutablePreferences.putTvs(tvs: List<SavedTv>) {
@@ -111,6 +142,7 @@ private fun SavedTv.toJson() = JSONObject().apply {
     put("name", name)
     wifi?.let { put("wifi", JSONObject().put("host", it.host).put("port", it.port).put("certificate", it.certificate)) }
     bluetoothAddress?.let { put("bluetoothAddress", it) }
+    wakeMac?.let { put("wakeMac", it) }
 }
 
 private fun decodeTvs(json: String?): List<SavedTv> {
@@ -123,6 +155,7 @@ private fun decodeTvs(json: String?): List<SavedTv> {
             name = o.getString("name"),
             wifi = o.optJSONObject("wifi")?.let { WifiEndpoint(it.getString("host"), it.getInt("port"), it.getString("certificate")) },
             bluetoothAddress = if (o.has("bluetoothAddress")) o.getString("bluetoothAddress") else null,
+            wakeMac = if (o.has("wakeMac")) o.getString("wakeMac") else null,
         )
     }
 }

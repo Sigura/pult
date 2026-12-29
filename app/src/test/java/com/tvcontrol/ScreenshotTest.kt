@@ -94,7 +94,7 @@ class ScreenshotTest {
                 onSelectTv = {},
                 onManageTvs = {},
                 onKey = { _, _ -> },
-                onText = {},
+                onText = { null },
                 pointer = PointerActions({ _, _ -> }, {}, {}),
                 onMode = {},
                 onRetry = {},

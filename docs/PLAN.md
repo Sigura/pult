@@ -48,7 +48,7 @@ reason. The app opens straight to the last mode and the last TV.
 |---|---|
 | HID descriptor had keyboard and mouse only; Home, volume, mute, power are consumer-control usages | three reports: keyboard, mouse, consumer control |
 | Bluetooth HID assumed to work on the Fold 7 and the box | found in the hand test; if it fails, Wi-Fi still ships and only mouse mode is lost |
-| Wake-on-LAN needs a MAC, and apps cannot read the ARP table since Android 11 | wake key on the normal connection first; optional MAC field in settings |
+| Wake-on-LAN needs a MAC, and apps cannot read the ARP table since Android 11 | wake key on the normal connection first; optional MAC per TV on the TVs screen |
 | Client certificate not mentioned; a key that needs an unlocked device breaks the lock screen | RSA key in Android Keystore with no user-auth requirement; pin the TV's certificate at pairing |
 | Notification actions that open an activity ask for an unlock; Samsung shows icons only by default; ongoing notifications can be swiped away | actions are broadcasts, public visibility, the Quick Settings tile is the main entry |
 | Service held a connection whenever the notification showed (TV pings every ~5 s) | connect on open or on a notification tap; stop after 5 minutes idle |

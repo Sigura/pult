@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
@@ -27,7 +26,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,8 +43,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
@@ -57,7 +53,6 @@ import com.tvcontrol.BuildConfig
 import com.tvcontrol.LogEvent
 import com.tvcontrol.RemoteViewModel
 import com.tvcontrol.Screen
-import com.tvcontrol.parseMac
 import kotlinx.coroutines.launch
 
 @Composable
@@ -66,7 +61,6 @@ fun App(viewModel: RemoteViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val tvs by viewModel.tvs.collectAsStateWithLifecycle()
     val currentTv by viewModel.currentTv.collectAsStateWithLifecycle()
-    val wakeMac by viewModel.wakeMac.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
     val openTvs = { afterUnlock(activity, "TVs screen") { viewModel.show(Screen.TVS) } }
     val scope = rememberCoroutineScope()
@@ -169,8 +163,6 @@ fun App(viewModel: RemoteViewModel) {
                     onDone = { viewModel.show(Screen.REMOTE) },
                 )
                 Screen.SETTINGS -> SettingsScreen(
-                    wakeMac = wakeMac,
-                    onWakeMac = viewModel::setWakeMac,
                     onBack = { viewModel.show(Screen.REMOTE) },
                     onTvs = openTvs,
                     onLog = { viewModel.show(Screen.LOG) },
@@ -226,31 +218,13 @@ internal fun Header(title: String, onBack: () -> Unit, action: @Composable () ->
 }
 
 @Composable
-private fun SettingsScreen(wakeMac: String, onWakeMac: (String) -> Unit, onBack: () -> Unit, onTvs: () -> Unit, onLog: () -> Unit) {
-    var mac by rememberSaveable(wakeMac) { mutableStateOf(wakeMac) }
-    val macInvalid = mac.isNotBlank() && parseMac(mac) == null
+private fun SettingsScreen(onBack: () -> Unit, onTvs: () -> Unit, onLog: () -> Unit) {
     Column {
         Header("Settings", onBack)
         Text(
             "TVs",
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.fillMaxWidth().clickable(onClick = onTvs).padding(16.dp),
-        )
-        HorizontalDivider()
-        OutlinedTextField(
-            value = mac,
-            onValueChange = {
-                mac = it
-                if (it.isBlank() || parseMac(it) != null) onWakeMac(it.trim())
-            },
-            label = { Text("Wake-on-LAN MAC address (optional)") },
-            supportingText = {
-                Text(if (macInvalid) "Not a MAC address, e.g. AA:BB:CC:DD:EE:FF" else "If set, Power also sends a Wake-on-LAN packet")
-            },
-            isError = macInvalid,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii),
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
         )
         HorizontalDivider()
         Text(

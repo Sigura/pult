@@ -10,7 +10,7 @@ screen. It is a personal build, not on the Play Store, and nothing is installed 
 
 ## What it does
 
-- D-pad, OK, Back, Home, volume, mute, play/pause and power. Arrows, volume and Backspace repeat while held.
+- D-pad, OK, Back, Home, volume, mute, play/pause and power. Arrows, volume and Backspace repeat while held; holding OK, Back or Home is a long press on the TV.
 - Three modes: **Simple** (keys), **Keyboard** (type into the TV's text field) and **Mouse** (touchpad).
 - The app picks the connection: Wi-Fi for Simple and Keyboard, Bluetooth for Mouse. A mode it cannot serve is greyed out; tap it to see why.
 - Wi-Fi uses the Android TV Remote protocol v2: TLS with a client key in Android Keystore, pairing on port 6467, control on 6466.

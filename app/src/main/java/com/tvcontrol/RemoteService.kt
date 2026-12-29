@@ -75,9 +75,9 @@ class RemoteService : Service() {
                 AppLog.info("current TV: ${tv?.name ?: "none"}")
                 wifi.setEndpoint(tv?.wifi)
                 bluetooth.setAddress(tv?.bluetoothAddress)
+                wakeMac = tv?.wakeMac.orEmpty()
             }
         }
-        scope.launch { settings.wakeMac.collect { wakeMac = it } }
         scope.launch {
             mode.value = settings.mode.first()
             connectForMode()
@@ -146,14 +146,15 @@ class RemoteService : Service() {
         if (foreground) getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification())
     }
 
-    fun sendText(text: String) {
+    /** Returns what [Transport.sendText] says about characters it skipped. */
+    fun sendText(text: String): String? {
         resetIdleTimer()
         val transport = servingTransport() ?: run {
             AppLog.error("text dropped: no transport for mode ${mode.value.label}")
-            return
+            return null
         }
         AppLog.info("text, ${text.length} chars via ${transport.kind.label}")
-        transport.sendText(text)
+        return transport.sendText(text)
     }
 
     fun movePointer(dx: Int, dy: Int) {
@@ -206,10 +207,10 @@ class RemoteService : Service() {
         }
 
     private suspend fun connectForMode() {
-        // Wi-Fi may be down right now; once asked to connect it connects by itself when it comes back.
-        val transport = servingTransport() ?: wifi.takeIf { mode.value != Mode.MOUSE } ?: return
-        transports.filter { it !== transport }.forEach { it.disconnect() }
-        transport.connect()
+        // Wi-Fi stays wanted outside mouse mode even while Bluetooth serves, so it takes over once it is back.
+        // Once asked to connect it reconnects by itself, through backoff and network changes.
+        if (mode.value == Mode.MOUSE) wifi.disconnect() else wifi.connect()
+        bluetooth.connect()
     }
 
     private fun resetIdleTimer() {

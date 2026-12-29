@@ -108,7 +108,7 @@ fun RemoteScreen(
     onSelectTv: (SavedTv) -> Unit,
     onManageTvs: () -> Unit,
     onKey: KeyHandler,
-    onText: (String) -> Unit,
+    onText: (String) -> String?,
     pointer: PointerActions,
     onMode: (Mode) -> Unit,
     onRetry: () -> Unit,
@@ -155,7 +155,7 @@ fun RemoteScreen(
             )
             if (!connected) TextButton(onClick = onRetry) { Text("Retry") }
         }
-        if (state.mode == Mode.KEYBOARD && modes[Mode.KEYBOARD] is ModeAvailability.On) TextInput(onText, onKey)
+        if (state.mode == Mode.KEYBOARD && modes[Mode.KEYBOARD] is ModeAvailability.On) TextInput({ text -> onText(text)?.let { hint = it } }, onKey)
         // Dimmed, not disabled: a press while disconnected still starts the service and the connection.
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).alpha(if (connected) 1f else DIMMED), contentAlignment = Alignment.Center) {
             val maxWidth = this.maxWidth
@@ -518,7 +518,7 @@ private suspend fun AwaitPointerEventScope.classifyGesture(slop: Float, onMove: 
 @Composable
 private fun KeyIcon(icon: ImageVector) = Icon(icon, contentDescription = null, modifier = Modifier.size(36.dp))
 
-/** Tap sends SHORT. A key that repeats sends START_LONG after [HOLD_MS] and END_LONG on release. */
+/** Tap sends SHORT. A key that [RemoteKey.holds] sends START_LONG after [HOLD_MS] and END_LONG on release. */
 @Composable
 private fun KeyButton(
     key: RemoteKey,
@@ -547,7 +547,7 @@ private fun KeyButton(
                     pressed = true
                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     try {
-                        if (!key.repeats) {
+                        if (!key.holds) {
                             if (waitForUpOrCancellation() != null) currentOnKey(key, KeyDirection.SHORT)
                         } else {
                             var released = false
@@ -594,7 +594,7 @@ private fun PreviewRemote(mode: Mode, sideBySide: Boolean) {
         onSelectTv = {},
         onManageTvs = {},
         onKey = { _, _ -> },
-        onText = {},
+        onText = { null },
         pointer = PointerActions({ _, _ -> }, {}, {}),
         onMode = {},
         onRetry = {},

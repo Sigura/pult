@@ -31,7 +31,6 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
 
     val tvs: StateFlow<List<SavedTv>> = settings.tvs.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val currentTv: StateFlow<SavedTv?> = settings.currentTv.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val wakeMac: StateFlow<String> = settings.wakeMac.stateIn(viewModelScope, SharingStarted.Eagerly, "")
 
     private val _screen = MutableStateFlow(Screen.REMOTE)
     val screen: StateFlow<Screen> = _screen.asStateFlow()
@@ -58,9 +57,12 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch { settings.setCurrentTv(tv.id) }
     }
 
-    fun sendText(text: String) {
-        val service = RemoteService.running.value ?: return AppLog.error("service not running, text dropped")
-        service.sendText(text)
+    fun sendText(text: String): String? {
+        val service = RemoteService.running.value ?: run {
+            AppLog.error("service not running, text dropped")
+            return null
+        }
+        return service.sendText(text)
     }
 
     fun movePointer(dx: Int, dy: Int) {
@@ -98,10 +100,6 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
     fun notificationPermissionResult(granted: Boolean) {
         AppLog.info("notification permission ${if (granted) "granted" else "denied"}")
         if (granted) RemoteService.running.value?.showNotification()
-    }
-
-    fun setWakeMac(mac: String) {
-        viewModelScope.launch { settings.setWakeMac(mac) }
     }
 
     fun reconnect() {

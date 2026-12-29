@@ -101,11 +101,11 @@ next key press or tile tap connects again.
 
 Tap the gear on the remote.
 
-- **TVs**: the TVs screen. Tap **⋮** next to a TV to rename it, add or change its Bluetooth,
-  pair it again, or remove it.
-- **Wake-on-LAN MAC address**: optional. If the TV does not turn on from the Power key over
-  Wi-Fi, type the TV's MAC address (for example AA:BB:CC:DD:EE:FF). Power then also sends a
-  wake-up packet.
+- **TVs**: the TVs screen. Tap **⋮** next to a TV to rename it, set its Wake-on-LAN MAC, add or
+  change its Bluetooth, pair it again, or remove it.
+  - **Wake-on-LAN MAC**: optional, per TV. If the TV does not turn on from the Power key over
+    Wi-Fi, type its MAC address (for example AA:BB:CC:DD:EE:FF). Power then also sends a
+    wake-up packet while that TV is off. A MAC set in an older version moves to the current TV.
 - **Connection log**: the last 200 connection events. Use **Copy all** to send them with a bug report.
 - **Version**: the build and its git commit.
 
@@ -116,7 +116,7 @@ Tap the gear on the remote.
 | The TV is not in the found list | Check that both are on the same Wi-Fi, and that the network is not a guest network that keeps devices apart. Use **Enter IP address**. |
 | "TV may need pairing again" | **TVs** › **⋮** › **Pair again**. |
 | "TV certificate changed; pair again" | The TV was reset or its remote service was reinstalled. Pair again. |
-| Power turns the TV off but not on | Turn on HDMI-CEC on the TV and the box (Sony: Bravia Sync). Or set the Wake-on-LAN MAC in Settings. |
+| Power turns the TV off but not on | Turn on HDMI-CEC on the TV and the box (Sony: Bravia Sync). Or set the TV's Wake-on-LAN MAC on the TVs screen (**⋮**). |
 | The TV got a new IP address | Nothing to do: when the saved address fails, the app finds the TV on the network and checks its pairing certificate. If that fails, open **TVs** and check the TV is on. |
 | Mouse mode is greyed out | Tap it to see why: usually Bluetooth is off, the permission is missing, or the TV has no Bluetooth device yet (section 3). |
 | Keys do nothing | Read the red status line, tap **Retry**, then look at **Settings › Connection log**. |
