@@ -31,3 +31,16 @@ General
     of opening.
 16. A second Android TV device, if you have one, pairs from the TVs screen, and switching between
     the two takes one tap each way.
+
+Both connections on one TV
+17. With the box already bonded in the phone's Bluetooth settings, Wi-Fi pairing adds Bluetooth
+    to the same TV without asking. Without the bond, the app asks "Add Bluetooth too?". Note the
+    box's Wi-Fi and Bluetooth names if they differ.
+18. "Add Bluetooth-only TV" with the box picked adds Bluetooth to the saved Wi-Fi TV instead of
+    a second entry. Remove the TV first and the app offers to pair it over Wi-Fi too.
+19. Give the box a new IP (router: drop its DHCP reservation or lease, then restart the box).
+    Within about 20 seconds of opening the remote, it connects to the new address and the TVs
+    screen shows the TV once, not twice.
+20. More mode with the Sony selected: Input opens the input list, HDMI 3 switches to the box,
+    and the numbers, Ch ±, colour keys, Guide, Subs and the media keys act on the TV. Note any
+    key that does nothing.

@@ -1,3 +1,8 @@
 <resources>
     <string name="app_name">TV Control</string>
+    <string name="channel_connection">TV connection</string>
+    <string name="tile_label">TV remote</string>
+    <string name="key_ok">OK</string>
+    <string name="key_back">Back</string>
+    <string name="key_power">Power</string>
 </resources>
