@@ -3,6 +3,7 @@ package com.tvcontrol
 import android.view.KeyEvent
 import com.tvcontrol.protocol.KeyDirection
 import com.tvcontrol.protocol.ProtocolLogger
+import com.tvcontrol.protocol.VolumeInfo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,7 +15,12 @@ sealed interface TransportStatus {
     data class Unavailable(val reason: String) : TransportStatus
     data object Available : TransportStatus
     data object Connecting : TransportStatus
-    data class Connected(val tvPowerOn: Boolean? = null, val textFieldFocused: Boolean = false) : TransportStatus
+    /** [volume]: the TV's level, reported over Wi-Fi only. */
+    data class Connected(
+        val tvPowerOn: Boolean? = null,
+        val textFieldFocused: Boolean = false,
+        val volume: VolumeInfo? = null,
+    ) : TransportStatus
 }
 
 /** [holds]: a press longer than the hold time is sent as START_LONG and END_LONG, so the TV sees a long press. */

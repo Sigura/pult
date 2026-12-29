@@ -12,6 +12,9 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
 import com.tvcontrol.ui.PointerActions
 import com.tvcontrol.ui.RemoteLayout
 import com.tvcontrol.ui.RemoteScreen
@@ -106,6 +109,19 @@ class ScreenshotTest {
     @Test
     @Config(qualifiers = WIDE)
     fun book() = remote("remote-book.png", Mode.SIMPLE, FOLD_BOOK, wifi = TransportStatus.Connected(tvPowerOn = true))
+
+    // The size Samsung's Flex Window codelab gives for a cover screen widget.
+    @Test
+    @Config(qualifiers = FLIP_COVER)
+    fun coverWidget() {
+        show {
+            AndroidView(
+                factory = { RemoteWidget.views(it, tvs[0].name, connected = true).apply(it, null) },
+                modifier = Modifier.size(352.dp, 339.dp),
+            )
+        }
+        compose.onRoot().captureRoboImage(File(out, "widget-cover.png").path, record)
+    }
 
     private fun remote(
         file: String,

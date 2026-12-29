@@ -308,7 +308,7 @@ class WifiTransport(
             remote.connect()
             ready = true
             remote.state.takeWhile { it.connection != ConnectionState.CLOSED }.collect { state ->
-                _status.value = TransportStatus.Connected(state.isOn, state.textFieldFocused)
+                _status.value = TransportStatus.Connected(state.isOn, state.textFieldFocused, state.volume)
             }
             ready to (remote.state.value.error ?: ProtocolException(ProtocolException.Reason.CLOSED, "connection closed"))
         } catch (e: IOException) {

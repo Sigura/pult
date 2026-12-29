@@ -5,6 +5,8 @@
     <string name="key_ok">OK</string>
     <string name="key_back">Back</string>
     <string name="key_power">Power</string>
+    <string name="key_previous">Previous</string>
+    <string name="key_next">Next</string>
     <string name="widget_label">TV remote</string>
     <string name="widget_description">D-pad, volume and power, also for the Flip cover screen</string>
     <string name="widget_no_tv">No TV yet</string>

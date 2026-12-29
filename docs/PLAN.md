@@ -96,7 +96,13 @@ TVs screen, the only place pairing happens:
 
 Lock screen and cover screen:
 1. Quick Settings tile opens the remote activity (`showWhenLocked`). Main entry.
-2. Ongoing public notification with OK, Back, Power as broadcasts to the service.
+2. Ongoing public MediaStyle notification tied to a media session with remote playback. The
+   Android 13+ media player builds its buttons from the session: play/pause, then Back, Previous,
+   OK and Next as custom actions (compact view: the first three). Notification actions are not shown
+   there, so there are none. The session's VolumeProvider sends the volume keys to the TV with the
+   screen off, locked or in another app: absolute with the TV's level over Wi-Fi, relative over
+   Bluetooth. Android drops mute for remote sessions. The session stays "playing" while the service
+   runs, because a paused one loses the volume keys.
 3. Widget for the home screen and the Flip cover screen (Samsung's Flex Window meta-data, 352 x 339 dp
    from Samsung's codelab): D-pad, OK, Back, Home, volume, mute, play/pause, power and the TV name.
    Keys are broadcasts that start the service, so they work without an unlock and after the service

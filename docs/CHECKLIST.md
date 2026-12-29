@@ -22,8 +22,8 @@ Lock screen and cover screen
 10. Phone locked, on its main screen: the tile opens the remote without an unlock.
 11. Phone locked, on the outer screen of a fold: same. A flip's cover screen has no Quick Settings
     tile; the widget in row 25 covers it.
-12. The notification buttons work from the lock screen without an unlock. Note whether Samsung's
-    lock screen shows them at all with default settings.
+12. The media card buttons (play/pause, Back, Previous, OK, Next) work from the lock screen without
+    an unlock. Note whether Samsung's lock screen shows the card with default settings.
 13. Folding, unfolding or rotating while the remote is open keeps the connection and the mode.
 14. Opening the TVs screen or settings from the lock screen asks for an unlock.
 
@@ -66,3 +66,14 @@ Widget
     service stops, and returns to normal after a key once the box is back.
 29. Keep the remote open on screen for over 5 minutes without a key: the notification stays and
     the next key works at once. Leave the app: the notification goes about 5 minutes later.
+
+Media card and volume keys
+30. Remote connected, then screen off: the volume keys change the TV's volume, not the phone's.
+    Same on the lock screen, and with another app in front.
+31. Flip closed: the volume keys change the TV's volume, and the cover screen shows the media card.
+    Note which buttons the cover screen shows.
+32. Over Wi-Fi, the system volume slider shows the TV's level and moves with it; dragging it
+    changes the TV's volume by about the same amount.
+33. With the remote open, one volume key press changes the TV's volume by one step, not two.
+34. Five minutes after the last key with the remote closed, the media card goes and the volume
+    keys control the phone again.

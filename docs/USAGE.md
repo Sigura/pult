@@ -9,8 +9,8 @@ TV, or a box such as one on a Sony TV) and the phone on the same Wi-Fi.
 2. The app explains why it wants **Nearby devices** (Bluetooth), then Android asks. Allow it if
    you want Bluetooth or mouse mode. Without it, Wi-Fi still works. This is asked once; later,
    **Add Bluetooth** asks again.
-3. The app explains why it wants notifications, then Android asks. Allow it to get OK, Back and
-   Power on the lock screen.
+3. The app explains why it wants notifications, then Android asks. Allow it to get the media card
+   (play/pause, Back, Previous, OK, Next) on the lock screen.
 4. With no TV saved yet, the **TVs** screen opens by itself.
 
 ## 2. Pair a TV over Wi-Fi
@@ -87,7 +87,14 @@ To type into a TV search field over Wi-Fi: select the field on the TV with the D
 1. Add the tile once: pull down Quick Settings, tap the edit (pencil) button, and drag
    **TV remote** into your tiles.
 2. On the lock screen, tap the **TV remote** tile. The remote opens without unlocking.
-3. Or use the **OK**, **Back** and **Power** buttons in the TV Control notification.
+3. Or use the TV Control media card on the lock screen: play/pause, Back, Previous, OK and Next.
+4. While the connection is up, the phone's volume keys change the TV's volume, also with the screen
+   off, on the lock screen or in another app. Mute is not passed on by Android; use the widget or
+   the remote. Five minutes after the last key (with the remote closed) the connection stops, and
+   the volume keys control the phone again.
+5. Add the **TV remote** widget: on a home screen as any widget, or on a Flip's cover screen under
+   **Settings > Cover screen > Widgets**. Its keys work on a locked phone; the first one connects.
+   The keys look dimmed while there is no connection. Tap the TV name to open the remote.
 
 The layout follows the window, on any phone:
 

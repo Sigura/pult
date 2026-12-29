@@ -46,7 +46,10 @@ class RemoteWidget : AppWidgetProvider() {
             R.id.widget_power to RemoteKey.POWER,
         )
 
-        fun show(context: Context, tvName: String?, connected: Boolean) {
+        fun show(context: Context, tvName: String?, connected: Boolean) =
+            AppWidgetManager.getInstance(context).updateAppWidget(ComponentName(context, RemoteWidget::class.java), views(context, tvName, connected))
+
+        fun views(context: Context, tvName: String?, connected: Boolean): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_remote)
             val name = tvName ?: context.getString(R.string.widget_no_tv)
             views.setTextViewText(R.id.widget_tv, if (connected) name else context.getString(R.string.widget_not_connected, name))
@@ -57,7 +60,7 @@ class RemoteWidget : AppWidgetProvider() {
                 val intent = Intent(context, KeyReceiver::class.java).putExtra(RemoteService.EXTRA_KEY, key.name)
                 views.setOnClickPendingIntent(id, PendingIntent.getBroadcast(context, key.ordinal, intent, PendingIntent.FLAG_IMMUTABLE))
             }
-            AppWidgetManager.getInstance(context).updateAppWidget(ComponentName(context, RemoteWidget::class.java), views)
+            return views
         }
     }
 }
