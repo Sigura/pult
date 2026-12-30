@@ -1,4 +1,4 @@
-# Android TV remote for the Galaxy Z Fold 7
+# Android TV remote for Android phones
 
 Files: this plan, `CHECKLIST.md` (hand test), `prompts/` (one coding session each, run in order).
 
@@ -8,7 +8,8 @@ The Android and protocol facts here come from memory of the Android docs and the
 ## Goal
 
 A phone app that controls an Android TV over Wi-Fi or Bluetooth, from the lock screen and the
-cover screen. One phone (Fold 7, Android 16), personal build, no Play Store. It pairs with any
+cover screen. Any Android 14+ phone: slab, flip or fold (the owner's is a flip on Android 16),
+personal build, no Play Store. It pairs with any
 number of Android TV or Google TV devices. First target: an Android TV box on a Sony TV.
 
 Controls: up, down, left, right, OK, Back, Home, volume up/down, mute, power. Then keyboard and mouse.
@@ -27,7 +28,7 @@ Controls: up, down, left, right, OK, Back, Home, volume up/down, mute, power. Th
 5. Testing is by hand, with no automated tests and no fake TV. One optional early hand test after
    Wi-Fi and Bluetooth (milestone 4), the full checklist after all coding.
 6. Nothing is installed on the TV or box. The APK goes on the phone only.
-7. IR is parked: it needs a code table per TV brand and the Fold 7 has no emitter to test with.
+7. IR is parked: it needs a code table per TV brand and the owner's phone has no emitter to test with.
 
 Open: the box's make and model, needed only if power-on or Bluetooth pairing fails in the hand test.
 
@@ -38,8 +39,9 @@ Open: the box's make and model, needed only if power-on or Bluetooth pairing fai
 | Wi-Fi: Android TV Remote protocol v2 (TLS + protobuf, pairing on 6467, control on 6466) | all | Off: yes. On: yes if the box keeps the service up in standby. WoL only with a MAC typed by the user | yes while a TV text field has focus, single key codes otherwise | no pointer in the protocol |
 | Bluetooth: phone as HID device with keyboard, mouse and consumer-control reports | all | Off: yes. On: depends on the device | yes | yes |
 
-The user picks a mode (simple, keyboard, mouse). The app picks the transport: Wi-Fi first for
-simple and keyboard, Bluetooth for mouse. A mode with no transport is greyed out with a one-line
+The user picks a mode (remote, more, mouse). The app picks the transport: Wi-Fi first for
+remote and more, Bluetooth for mouse. Remote mode shows a text field while the TV can take text
+(a focused field over Wi-Fi, or Bluetooth connected while Wi-Fi is not). A mode with no transport is greyed out with a one-line
 reason. The app opens straight to the last mode and the last TV.
 
 ## What the original plan missed
@@ -47,8 +49,8 @@ reason. The app opens straight to the last mode and the last TV.
 | Gap | Fix |
 |---|---|
 | HID descriptor had keyboard and mouse only; Home, volume, mute, power are consumer-control usages | three reports: keyboard, mouse, consumer control |
-| Bluetooth HID assumed to work on the Fold 7 and the box | found in the hand test; if it fails, Wi-Fi still ships and only mouse mode is lost |
-| Wake-on-LAN needs a MAC, and apps cannot read the ARP table since Android 11 | wake key on the normal connection first; optional MAC field in settings |
+| Bluetooth HID assumed to work on the phone and the box | found in the hand test; if it fails, Wi-Fi still ships and only mouse mode is lost |
+| Wake-on-LAN needs a MAC, and apps cannot read the ARP table since Android 11 | wake key on the normal connection first; optional MAC per TV on the TVs screen |
 | Client certificate not mentioned; a key that needs an unlocked device breaks the lock screen | RSA key in Android Keystore with no user-auth requirement; pin the TV's certificate at pairing |
 | Notification actions that open an activity ask for an unlock; Samsung shows icons only by default; ongoing notifications can be swiped away | actions are broadcasts, public visibility, the Quick Settings tile is the main entry |
 | Service held a connection whenever the notification showed (TV pings every ~5 s) | connect on open or on a notification tap; stop after 5 minutes idle |
@@ -95,12 +97,27 @@ TVs screen, the only place pairing happens:
 
 Lock screen and cover screen:
 1. Quick Settings tile opens the remote activity (`showWhenLocked`). Main entry.
-2. Ongoing public notification with OK, Back, Power as broadcasts to the service.
-3. One Compose layout by window size, no orientation lock. Connection lives in the service and
+2. Ongoing public MediaStyle notification tied to a media session with remote playback. The
+   Android 13+ media player builds its buttons from the session: play/pause, then Back, Previous,
+   OK and Next as custom actions (compact view: the first three). Notification actions are not shown
+   there, so there are none. The session's VolumeProvider sends the volume keys to the TV with the
+   screen off, locked or in another app: absolute with the TV's level over Wi-Fi, relative over
+   Bluetooth. Android drops mute for remote sessions. The session stays "playing" while the service
+   runs, because a paused one loses the volume keys.
+3. Widget for the home screen and the Flip cover screen (Samsung's Flex Window meta-data, 352 x 339 dp
+   from Samsung's codelab): D-pad, OK, Back, Home, volume, mute, play/pause, power and the TV name.
+   Keys are broadcasts that start the service, so they work without an unlock and after the service
+   stopped. The flip's cover screen has no Quick Settings tile, so this is its entry point.
+   One-key 1x1 widgets (the same 12 keys, one provider class each, as the picker lists providers)
+   let the user lay out their own remote. They dim the same way and carry no Samsung meta-data.
+4. Layout from the window size class and the FoldingFeature (state, orientation, hinge bounds) only,
+   never the device model, and no orientation lock: stacked on a tall phone, compact with the modes
+   behind one button (plus a one-tap Remote/Mouse chip) on a short or square window (flip cover screen, pop-up), side by side from
+   medium width, split at the hinge in tabletop and book posture. Connection lives in the service and
    screen state in a ViewModel, so fold and unfold change neither.
 
-Connection service: foreground, type `connectedDevice`, started by the visible activity, stops
-after 5 minutes without input.
+Connection service: foreground, type `connectedDevice`, started by the visible activity or a widget
+key, stops after 5 minutes without input and with the remote not on screen.
 - Wi-Fi: `ConnectivityManager` callback for Wi-Fi up/down. The control connection is the
   reachability check. Reconnect backoff 1, 2, 4 s, then every 10 s.
 - Bluetooth: adapter and HID connection broadcasts. The HID app is registered only while the
@@ -127,5 +144,5 @@ Each coding milestone is done when `scripts/check.sh` exits 0 (compiles, lint pa
 | 7 | Hand test with `CHECKLIST.md`, then fix sessions until every row is a yes | `7-fixes.md` |
 
 Wi-Fi and Bluetooth come first because they hold the two biggest unknowns: a mistake in the
-pairing handshake, and a Fold 7 that refuses the Bluetooth HID profile. The hand test at 4a finds
+pairing handshake, and a phone that refuses the Bluetooth HID profile. The hand test at 4a finds
 both before the lock-screen work. Skipping it moves them to milestone 7.

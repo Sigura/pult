@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
@@ -27,7 +26,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,19 +43,20 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import androidx.window.core.layout.computeWindowSizeClass
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
 import androidx.window.layout.WindowMetricsCalculator
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import com.tvcontrol.AppLog
 import com.tvcontrol.BuildConfig
 import com.tvcontrol.LogEvent
 import com.tvcontrol.RemoteViewModel
 import com.tvcontrol.Screen
-import com.tvcontrol.parseMac
 import kotlinx.coroutines.launch
 
 @Composable
@@ -66,7 +65,6 @@ fun App(viewModel: RemoteViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val tvs by viewModel.tvs.collectAsStateWithLifecycle()
     val currentTv by viewModel.currentTv.collectAsStateWithLifecycle()
-    val wakeMac by viewModel.wakeMac.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
     val openTvs = { afterUnlock(activity, "TVs screen") { viewModel.show(Screen.TVS) } }
     val scope = rememberCoroutineScope()
@@ -149,7 +147,7 @@ fun App(viewModel: RemoteViewModel) {
             when (screen) {
                 Screen.REMOTE -> RemoteScreen(
                     state = state,
-                    sideBySide = rememberSideBySide(),
+                    layout = rememberRemoteLayout(),
                     currentTv = currentTv,
                     tvs = tvs,
                     onSelectTv = viewModel::selectTv,
@@ -169,8 +167,6 @@ fun App(viewModel: RemoteViewModel) {
                     onDone = { viewModel.show(Screen.REMOTE) },
                 )
                 Screen.SETTINGS -> SettingsScreen(
-                    wakeMac = wakeMac,
-                    onWakeMac = viewModel::setWakeMac,
                     onBack = { viewModel.show(Screen.REMOTE) },
                     onTvs = openTvs,
                     onLog = { viewModel.show(Screen.LOG) },
@@ -203,18 +199,46 @@ private fun afterUnlock(activity: Activity?, what: String, open: () -> Unit) {
     )
 }
 
-/** D-pad beside the other keys from medium width up (inner screen, landscape), stacked on the cover screen. */
+/** The remote's layout from the window size and the fold's posture only, never from the device model. */
 @Composable
-private fun rememberSideBySide(): Boolean {
+private fun rememberRemoteLayout(): RemoteLayout {
     val context = LocalContext.current
+    val activity = LocalActivity.current
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current.density
-    return remember(configuration, density) {
+    val fold by remember(activity) {
+        activity?.let { a ->
+            WindowInfoTracker.getOrCreate(a).windowLayoutInfo(a).map { info -> info.displayFeatures.filterIsInstance<FoldingFeature>().firstOrNull() }
+        } ?: flowOf(null)
+    }.collectAsStateWithLifecycle(null)
+    return remember(configuration, density, fold) {
         val bounds = WindowMetricsCalculator.getOrCreate().computeCurrentWindowMetrics(context).bounds
-        val sizeClass = WindowSizeClass.BREAKPOINTS_V1.computeWindowSizeClass(bounds.width() / density, bounds.height() / density)
-        sizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+        remoteLayout(bounds.width() / density, bounds.height() / density, fold, density)
     }
 }
+
+/** [fold] bounds are window pixels; [density] turns them into dp. */
+internal fun remoteLayout(widthDp: Float, heightDp: Float, fold: FoldingFeature?, density: Float): RemoteLayout {
+    if (fold?.state == FoldingFeature.State.HALF_OPENED) {
+        val hinge = fold.bounds
+        return if (fold.orientation == FoldingFeature.Orientation.HORIZONTAL) {
+            RemoteLayout.Tabletop((hinge.top / density).dp, (hinge.bottom / density).dp)
+        } else {
+            RemoteLayout.Book((hinge.left / density).dp, (hinge.right / density).dp)
+        }
+    }
+    val sizeClass = WindowSizeClass.BREAKPOINTS_V1.computeWindowSizeClass(widthDp, heightDp)
+    return when {
+        !sizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND) -> RemoteLayout.Short
+        sizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND) -> RemoteLayout.Wide
+        // Compact width but not tall enough for the D-pad below the other keys: Flip cover screen, pop-up window.
+        heightDp < TALL_MIN_HEIGHT_DP || heightDp < widthDp * TALL_MIN_RATIO -> RemoteLayout.Short
+        else -> RemoteLayout.Stacked
+    }
+}
+
+private const val TALL_MIN_HEIGHT_DP = 640f
+private const val TALL_MIN_RATIO = 1.4f
 
 @Composable
 internal fun Header(title: String, onBack: () -> Unit, action: @Composable () -> Unit = {}) {
@@ -226,31 +250,13 @@ internal fun Header(title: String, onBack: () -> Unit, action: @Composable () ->
 }
 
 @Composable
-private fun SettingsScreen(wakeMac: String, onWakeMac: (String) -> Unit, onBack: () -> Unit, onTvs: () -> Unit, onLog: () -> Unit) {
-    var mac by rememberSaveable(wakeMac) { mutableStateOf(wakeMac) }
-    val macInvalid = mac.isNotBlank() && parseMac(mac) == null
+private fun SettingsScreen(onBack: () -> Unit, onTvs: () -> Unit, onLog: () -> Unit) {
     Column {
         Header("Settings", onBack)
         Text(
             "TVs",
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.fillMaxWidth().clickable(onClick = onTvs).padding(16.dp),
-        )
-        HorizontalDivider()
-        OutlinedTextField(
-            value = mac,
-            onValueChange = {
-                mac = it
-                if (it.isBlank() || parseMac(it) != null) onWakeMac(it.trim())
-            },
-            label = { Text("Wake-on-LAN MAC address (optional)") },
-            supportingText = {
-                Text(if (macInvalid) "Not a MAC address, e.g. AA:BB:CC:DD:EE:FF" else "If set, Power also sends a Wake-on-LAN packet")
-            },
-            isError = macInvalid,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii),
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
         )
         HorizontalDivider()
         Text(

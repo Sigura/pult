@@ -130,7 +130,8 @@ fun bondedDevices(context: Context, refresh: Flow<Unit>): Flow<List<BondedDevice
         addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
         addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
     }
-    context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+    // Bond broadcasts come from the Bluetooth app, which Android does not deliver to a non-exported receiver.
+    context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
     launch { refresh.collect { trySend(readBonded(context)) } }
     trySend(readBonded(context))
     awaitClose { context.unregisterReceiver(receiver) }
@@ -319,6 +320,13 @@ class TvsViewModel(application: Application) : AndroidViewModel(application) {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch { settings.saveTv(tv.copy(name = trimmed), makeCurrent = false) }
+    }
+
+    /** A blank [mac] clears it; the dialog only lets a valid one through. */
+    fun setWakeMac(tv: SavedTv, mac: String) {
+        val trimmed = mac.trim().uppercase().ifEmpty { null }
+        AppLog.info("Wake-on-LAN for ${tv.name}: ${trimmed ?: "off"}")
+        viewModelScope.launch { settings.updateTv(tv.id) { it.copy(wakeMac = trimmed) } }
     }
 
     fun remove(tv: SavedTv) = viewModelScope.launch {

@@ -151,23 +151,31 @@ class WifiTransport(
         client.sendKey(code, direction)
     }
 
-    override fun sendText(text: String) {
-        if (text.isEmpty()) return
-        val client = readyClient() ?: return logger.error("Wi-Fi: not connected, dropped text")
+    override fun sendText(text: String): String? {
+        if (text.isEmpty()) return null
+        val client = readyClient() ?: run {
+            logger.error("Wi-Fi: not connected, dropped text")
+            return null
+        }
         if (client.state.value.textFieldFocused) {
             client.sendText(text)
-            return
+            return null
         }
-        logger.info("Wi-Fi: no focused text field on the TV, sending letters and digits as key codes")
+        logger.info("Wi-Fi: no focused text field on the TV, sending letters, digits and space as key codes")
+        val skipped = StringBuilder()
         for (c in text) {
             val lower = c.lowercaseChar()
             val code = when (lower) {
                 in 'a'..'z' -> KeyEvent.KEYCODE_A + (lower - 'a')
                 in '0'..'9' -> KeyEvent.KEYCODE_0 + (lower - '0')
+                ' ' -> KeyEvent.KEYCODE_SPACE
                 else -> null
             }
-            if (code == null) logger.info("Wi-Fi: skipped a character that has no key code") else client.sendKey(code)
+            if (code == null) skipped.append(c) else client.sendKey(code)
         }
+        if (skipped.isEmpty()) return null
+        logger.info("Wi-Fi: skipped ${skipped.length} characters that have no key code")
+        return "Not sent: $skipped. Select a text field on the TV to send any character."
     }
 
     override fun movePointer(dx: Int, dy: Int) = logger.error(NO_POINTER)
@@ -300,7 +308,7 @@ class WifiTransport(
             remote.connect()
             ready = true
             remote.state.takeWhile { it.connection != ConnectionState.CLOSED }.collect { state ->
-                _status.value = TransportStatus.Connected(state.isOn, state.textFieldFocused)
+                _status.value = TransportStatus.Connected(state.isOn, state.textFieldFocused, state.volume)
             }
             ready to (remote.state.value.error ?: ProtocolException(ProtocolException.Reason.CLOSED, "connection closed"))
         } catch (e: IOException) {

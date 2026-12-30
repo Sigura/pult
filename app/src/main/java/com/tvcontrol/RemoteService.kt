@@ -3,16 +3,19 @@ package com.tvcontrol
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
-import android.graphics.drawable.Icon
+import android.media.AudioManager
+import android.media.MediaMetadata
+import android.media.VolumeProvider
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
+import android.os.Bundle
 import android.content.pm.ServiceInfo
 import android.os.IBinder
 import com.tvcontrol.protocol.KeyDirection
+import com.tvcontrol.protocol.VolumeInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -23,11 +26,14 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.Dispatchers
+import kotlin.math.absoluteValue
 
 /** Owns the transports and publishes [RemoteState]. Stops itself after [IDLE_TIMEOUT_MS] without a key. */
 class RemoteService : Service() {
@@ -39,6 +45,9 @@ class RemoteService : Service() {
     private lateinit var bluetooth: BluetoothHidTransport
     private lateinit var transports: List<Transport>
     private var wakeMac = ""
+    private var tvName: String? = null
+    private lateinit var session: MediaSession
+    private var volumeProvider: VolumeProvider? = null
 
     private val mode = MutableStateFlow(Mode.SIMPLE)
     lateinit var state: StateFlow<RemoteState>
@@ -47,14 +56,6 @@ class RemoteService : Service() {
     private var foreground = false
     // END_LONG goes where its START_LONG went, even if the mode changed in between.
     private val heldKeys = mutableMapOf<RemoteKey, Transport>()
-
-    private val actionReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            val key = keyOf(intent) ?: return
-            AppLog.info("notification action $key")
-            sendKeyWhenConnected(key)
-        }
-    }
 
     override fun onCreate() {
         super.onCreate()
@@ -66,6 +67,7 @@ class RemoteService : Service() {
             }
         })
         bluetooth = BluetoothHidTransport(this)
+        session = mediaSession()
         transports = listOf(wifi, bluetooth)
         state = combine(wifi.status, bluetooth.status, mode) { w, b, m ->
             RemoteState(w, b, m, tvPowerOn = listOf(w, b).firstNotNullOfOrNull { (it as? TransportStatus.Connected)?.tvPowerOn })
@@ -75,15 +77,29 @@ class RemoteService : Service() {
                 AppLog.info("current TV: ${tv?.name ?: "none"}")
                 wifi.setEndpoint(tv?.wifi)
                 bluetooth.setAddress(tv?.bluetoothAddress)
+                wakeMac = tv?.wakeMac.orEmpty()
+                tvName = tv?.name
+                session.setMetadata(
+                    MediaMetadata.Builder()
+                        .putString(MediaMetadata.METADATA_KEY_TITLE, tv?.name ?: getString(R.string.widget_no_tv))
+                        .putString(MediaMetadata.METADATA_KEY_ARTIST, getString(R.string.app_name))
+                        .build(),
+                )
             }
         }
-        scope.launch { settings.wakeMac.collect { wakeMac = it } }
+        scope.launch {
+            combine(settings.currentTv, state) { tv, s -> tv?.name to (servingStatus(s) is TransportStatus.Connected) }
+                .distinctUntilChanged()
+                .collect { (name, connected) -> RemoteWidget.show(this@RemoteService, name, connected) }
+        }
         scope.launch {
             mode.value = settings.mode.first()
             connectForMode()
         }
-        resetIdleTimer()
-        registerReceiver(actionReceiver, IntentFilter(ACTION_KEY), RECEIVER_NOT_EXPORTED)
+        scope.launch { activityStarted.collect { resetIdleTimer() } }
+        scope.launch {
+            state.map { (servingStatus(it) as? TransportStatus.Connected)?.volume }.distinctUntilChanged().collect(::setVolume)
+        }
         _running.value = this
     }
 
@@ -103,7 +119,8 @@ class RemoteService : Service() {
 
     override fun onDestroy() {
         _running.value = null
-        unregisterReceiver(actionReceiver)
+        RemoteWidget.show(this, tvName, connected = false)
+        session.release()
         transports.forEach { it.disconnect() }
         wifi.close()
         bluetooth.close()
@@ -141,19 +158,22 @@ class RemoteService : Service() {
         }
     }
 
+    fun refreshWidget() = RemoteWidget.show(this, tvName, servingStatus(state.value) is TransportStatus.Connected)
+
     /** After POST_NOTIFICATIONS is granted, so the notification shows without a restart. */
     fun showNotification() {
         if (foreground) getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification())
     }
 
-    fun sendText(text: String) {
+    /** Returns what [Transport.sendText] says about characters it skipped. */
+    fun sendText(text: String): String? {
         resetIdleTimer()
-        val transport = servingTransport() ?: run {
-            AppLog.error("text dropped: no transport for mode ${mode.value.label}")
-            return
+        val transport = textTransport(state.value)?.let { kind -> transports.first { it.kind == kind } } ?: run {
+            AppLog.error("text dropped: no transport for text in mode ${mode.value.label}")
+            return null
         }
         AppLog.info("text, ${text.length} chars via ${transport.kind.label}")
-        transport.sendText(text)
+        return transport.sendText(text)
     }
 
     fun movePointer(dx: Int, dy: Int) {
@@ -206,18 +226,98 @@ class RemoteService : Service() {
         }
 
     private suspend fun connectForMode() {
-        // Wi-Fi may be down right now; once asked to connect it connects by itself when it comes back.
-        val transport = servingTransport() ?: wifi.takeIf { mode.value != Mode.MOUSE } ?: return
-        transports.filter { it !== transport }.forEach { it.disconnect() }
-        transport.connect()
+        // Wi-Fi stays wanted outside mouse mode even while Bluetooth serves, so it takes over once it is back.
+        // Once asked to connect it reconnects by itself, through backoff and network changes.
+        if (mode.value == Mode.MOUSE) wifi.disconnect() else wifi.connect()
+        bluetooth.connect()
     }
 
     private fun resetIdleTimer() {
         idleJob?.cancel()
+        if (activityStarted.value) return
         idleJob = scope.launch {
             delay(IDLE_TIMEOUT_MS)
             AppLog.info("no key for ${IDLE_TIMEOUT_MS / 60_000} minutes, stopping service")
             stopSelf()
+        }
+    }
+
+    /**
+     * Remote playback, so the volume keys reach the TV with the screen off, locked or in another app.
+     * It stays STATE_PLAYING: a paused session no longer gets the volume keys, so play and pause both toggle.
+     */
+    private fun mediaSession(): MediaSession {
+        val media = MediaSession(this, "remote")
+        media.setCallback(object : MediaSession.Callback() {
+            override fun onPlay() = mediaKey(RemoteKey.PLAY_PAUSE)
+            override fun onPause() = mediaKey(RemoteKey.PLAY_PAUSE)
+            override fun onRewind() = mediaKey(RemoteKey.REWIND)
+            override fun onFastForward() = mediaKey(RemoteKey.FAST_FORWARD)
+            override fun onCustomAction(action: String, extras: Bundle?) {
+                RemoteKey.entries.firstOrNull { it.name == action }?.let(::mediaKey)
+            }
+        })
+        media.setPlaybackState(
+            PlaybackState.Builder()
+                .setState(PlaybackState.STATE_PLAYING, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
+                // Previous and next are custom actions, not ACTION_SKIP_*: the Android 13+ media player would put
+                // those in slots 2 and 3, and the owner wants Back, Previous, OK, Next after play/pause, in that order.
+                .setActions(
+                    PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
+                        PlaybackState.ACTION_REWIND or PlaybackState.ACTION_FAST_FORWARD,
+                )
+                .addCustomAction(customAction(RemoteKey.BACK, R.string.key_back, R.drawable.ic_back))
+                .addCustomAction(customAction(RemoteKey.PREVIOUS, R.string.key_previous, R.drawable.ic_previous))
+                .addCustomAction(customAction(RemoteKey.OK, R.string.key_ok, R.drawable.ic_ok))
+                .addCustomAction(customAction(RemoteKey.NEXT, R.string.key_next, R.drawable.ic_next))
+                .build(),
+        )
+        media.setPlaybackToRemote(volumeProvider(null).also { volumeProvider = it })
+        media.isActive = true
+        return media
+    }
+
+    private fun customAction(key: RemoteKey, title: Int, icon: Int) =
+        PlaybackState.CustomAction.Builder(key.name, getString(title), icon).build()
+
+    private fun mediaKey(key: RemoteKey) {
+        AppLog.info("media key $key")
+        sendKeyWhenConnected(key)
+    }
+
+    /** Absolute with the TV's level over Wi-Fi, relative otherwise. A new type or maximum needs a new provider. */
+    private fun setVolume(volume: VolumeInfo?) {
+        val max = volume?.max?.takeIf { it > 0 }
+        val current = volumeProvider
+        val absolute = current?.volumeControl == VolumeProvider.VOLUME_CONTROL_ABSOLUTE
+        if (current != null && absolute == (max != null) && (max == null || current.maxVolume == max)) {
+            if (max != null) current.currentVolume = volume.level.coerceIn(0, max)
+            return
+        }
+        val provider = volumeProvider(volume)
+        volumeProvider = provider
+        session.setPlaybackToRemote(provider)
+    }
+
+    private fun volumeProvider(volume: VolumeInfo?): VolumeProvider {
+        val max = volume?.max?.takeIf { it > 0 }
+        val type = if (max != null) VolumeProvider.VOLUME_CONTROL_ABSOLUTE else VolumeProvider.VOLUME_CONTROL_RELATIVE
+        val level = if (max != null) volume.level.coerceIn(0, max) else RELATIVE_MAX / 2
+        return object : VolumeProvider(type, max ?: RELATIVE_MAX, level) {
+            override fun onAdjustVolume(direction: Int) {
+                when (direction) {
+                    AudioManager.ADJUST_RAISE -> mediaKey(RemoteKey.VOLUME_UP)
+                    AudioManager.ADJUST_LOWER -> mediaKey(RemoteKey.VOLUME_DOWN)
+                }
+            }
+
+            // The protocol has no "set level": a slider drag becomes that many up or down presses.
+            // currentVolume moves at once, so the next drag step counts from here, not from the TV's last report.
+            override fun onSetVolumeTo(volume: Int) {
+                val steps = volume - currentVolume
+                currentVolume = volume
+                repeat(steps.absoluteValue) { mediaKey(if (steps > 0) RemoteKey.VOLUME_UP else RemoteKey.VOLUME_DOWN) }
+            }
         }
     }
 
@@ -232,30 +332,30 @@ class RemoteService : Service() {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setContentIntent(MainActivity.pendingIntent(this))
-            .addAction(keyAction(RemoteKey.OK, R.drawable.ic_ok, R.string.key_ok))
-            .addAction(keyAction(RemoteKey.BACK, R.drawable.ic_back, R.string.key_back))
-            .addAction(keyAction(RemoteKey.POWER, R.drawable.ic_power, R.string.key_power))
+            .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken))
             .build()
-    }
-
-    private fun keyAction(key: RemoteKey, icon: Int, title: Int): Notification.Action {
-        val intent = Intent(ACTION_KEY).setPackage(packageName).putExtra(EXTRA_KEY, key.name)
-        val pending = PendingIntent.getBroadcast(this, key.ordinal, intent, PendingIntent.FLAG_IMMUTABLE)
-        return Notification.Action.Builder(Icon.createWithResource(this, icon), getString(title), pending).build()
     }
 
     companion object {
         private const val IDLE_TIMEOUT_MS = 5 * 60_000L
         private const val NOTIFICATION_ID = 1
         private const val CHANNEL_ID = "connection"
-        private const val EXTRA_KEY = "key"
-        private const val ACTION_KEY = "com.tvcontrol.action.KEY"
+        const val EXTRA_KEY = "key"
         private const val CONNECT_WAIT_MS = 10_000L
+        // Any range works while the TV reports no level; the system only sends up and down.
+        private const val RELATIVE_MAX = 100
 
-        private fun keyOf(intent: Intent): RemoteKey? =
+        fun keyOf(intent: Intent): RemoteKey? =
             intent.getStringExtra(EXTRA_KEY)?.let { name -> RemoteKey.entries.firstOrNull { it.name == name } }
 
         private val _running = MutableStateFlow<RemoteService?>(null)
+
+        // While MainActivity is started the idle timer is off; it starts over on onStop.
+        private val activityStarted = MutableStateFlow(false)
+
+        fun setActivityStarted(started: Boolean) {
+            activityStarted.value = started
+        }
 
         /** The running service, or null. Main thread only. */
         val running: StateFlow<RemoteService?> = _running.asStateFlow()

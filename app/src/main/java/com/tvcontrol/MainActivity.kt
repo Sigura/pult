@@ -41,7 +41,13 @@ class MainActivity : ComponentActivity() {
             AppLog.info("locked, leaving ${viewModel.screen.value.name.lowercase()} screen")
             viewModel.show(Screen.REMOTE)
         }
+        RemoteService.setActivityStarted(true)
         RemoteService.start(this)
+    }
+
+    override fun onStop() {
+        RemoteService.setActivityStarted(false)
+        super.onStop()
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {

@@ -3,6 +3,7 @@ package com.tvcontrol
 import android.view.KeyEvent
 import com.tvcontrol.protocol.KeyDirection
 import com.tvcontrol.protocol.ProtocolLogger
+import com.tvcontrol.protocol.VolumeInfo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,17 +15,23 @@ sealed interface TransportStatus {
     data class Unavailable(val reason: String) : TransportStatus
     data object Available : TransportStatus
     data object Connecting : TransportStatus
-    data class Connected(val tvPowerOn: Boolean? = null, val textFieldFocused: Boolean = false) : TransportStatus
+    /** [volume]: the TV's level, reported over Wi-Fi only. */
+    data class Connected(
+        val tvPowerOn: Boolean? = null,
+        val textFieldFocused: Boolean = false,
+        val volume: VolumeInfo? = null,
+    ) : TransportStatus
 }
 
-enum class RemoteKey(val keyCode: Int, val repeats: Boolean = false) {
+/** [holds]: a press longer than the hold time is sent as START_LONG and END_LONG, so the TV sees a long press. */
+enum class RemoteKey(val keyCode: Int, val repeats: Boolean = false, val holds: Boolean = repeats) {
     UP(KeyEvent.KEYCODE_DPAD_UP, repeats = true),
     DOWN(KeyEvent.KEYCODE_DPAD_DOWN, repeats = true),
     LEFT(KeyEvent.KEYCODE_DPAD_LEFT, repeats = true),
     RIGHT(KeyEvent.KEYCODE_DPAD_RIGHT, repeats = true),
-    OK(KeyEvent.KEYCODE_DPAD_CENTER),
-    BACK(KeyEvent.KEYCODE_BACK),
-    HOME(KeyEvent.KEYCODE_HOME),
+    OK(KeyEvent.KEYCODE_DPAD_CENTER, holds = true),
+    BACK(KeyEvent.KEYCODE_BACK, holds = true),
+    HOME(KeyEvent.KEYCODE_HOME, holds = true),
     VOLUME_UP(KeyEvent.KEYCODE_VOLUME_UP, repeats = true),
     VOLUME_DOWN(KeyEvent.KEYCODE_VOLUME_DOWN, repeats = true),
     MUTE(KeyEvent.KEYCODE_VOLUME_MUTE),
@@ -77,7 +84,8 @@ interface Transport {
     suspend fun connect()
     fun disconnect()
     fun sendKey(key: RemoteKey, direction: KeyDirection = KeyDirection.SHORT)
-    fun sendText(text: String)
+    /** Returns a line for the status bar naming the characters it could not send, or null. */
+    fun sendText(text: String): String?
     fun movePointer(dx: Int, dy: Int)
     fun click(right: Boolean)
     fun scroll(steps: Int)
@@ -109,7 +117,10 @@ class FakeTransport(
     }
 
     override fun sendKey(key: RemoteKey, direction: KeyDirection) = logger.info("fake ${kind.label}: key $key $direction")
-    override fun sendText(text: String) = logger.info("fake ${kind.label}: text, ${text.length} chars")
+    override fun sendText(text: String): String? {
+        logger.info("fake ${kind.label}: text, ${text.length} chars")
+        return null
+    }
     override fun movePointer(dx: Int, dy: Int) = logger.info("fake ${kind.label}: pointer $dx,$dy")
     override fun click(right: Boolean) = logger.info("fake ${kind.label}: ${if (right) "right" else "left"} click")
     override fun scroll(steps: Int) = logger.info("fake ${kind.label}: scroll $steps")

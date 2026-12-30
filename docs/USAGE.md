@@ -9,8 +9,8 @@ TV, or a box such as one on a Sony TV) and the phone on the same Wi-Fi.
 2. The app explains why it wants **Nearby devices** (Bluetooth), then Android asks. Allow it if
    you want Bluetooth or mouse mode. Without it, Wi-Fi still works. This is asked once; later,
    **Add Bluetooth** asks again.
-3. The app explains why it wants notifications, then Android asks. Allow it to get OK, Back and
-   Power on the lock screen.
+3. The app explains why it wants notifications, then Android asks. Allow it to get the media card
+   (play/pause, Back, Previous, OK, Next) on the lock screen.
 4. With no TV saved yet, the **TVs** screen opens by itself.
 
 ## 2. Pair a TV over Wi-Fi
@@ -63,9 +63,8 @@ Under it are the three modes:
 
 | Mode | What you get | Connection |
 |---|---|---|
-| **Simple** | D-pad, OK, Back, Home, volume, mute, play/pause, power | Wi-Fi, or Bluetooth when Wi-Fi is not there |
+| **Remote** | D-pad, OK, Back, Home, volume, mute, play/pause, power. A text field (type and tap **Send**, plus **⌫** and **Enter**) shows up whenever the TV can take text | Wi-Fi, or Bluetooth when Wi-Fi is not there. Text goes over Wi-Fi once the TV has a text field selected, or over Bluetooth while Wi-Fi is not connected |
 | **More** | The rest of a TV remote: Input and HDMI 1–4, numbers, Ch ±, colour keys, Guide, Info, subtitles, audio track, menu, media keys | Wi-Fi, or Bluetooth when Wi-Fi is not there; inputs, Setup, TV and Audio need Wi-Fi and are dimmed over Bluetooth |
-| **Keyboard** | A text field: type and tap **Send**, plus **⌫** and **Enter** | Wi-Fi once the TV has a text field selected, otherwise Bluetooth |
 | **Mouse** | A touchpad: drag to move, tap to click, long-press to right-click, two fingers to scroll | Bluetooth only |
 
 - A greyed-out mode cannot be used right now. Tap it to see why for a few seconds.
@@ -79,18 +78,39 @@ Under it are the three modes:
 Input and HDMI keys go to the selected device. To switch the Sony's inputs, pair the Sony
 itself as a second TV and select it: a box on HDMI cannot switch the TV's inputs.
 
-To type into a TV search field over Wi-Fi: select the field on the TV with the D-pad, switch to
-**Keyboard**, type, and tap **Send**.
+To type into a TV search field over Wi-Fi: select the field on the TV with the D-pad. The text
+field appears in **Remote** mode; type, and tap **Send**.
 
 ## 5. From the lock screen and the cover screen
 
 1. Add the tile once: pull down Quick Settings, tap the edit (pencil) button, and drag
    **TV remote** into your tiles.
 2. On the lock screen, tap the **TV remote** tile. The remote opens without unlocking.
-3. Or use the **OK**, **Back** and **Power** buttons in the TV Control notification.
+3. Or use the TV Control media card on the lock screen: play/pause, Back, Previous, OK and Next.
+4. While the connection is up, the phone's volume keys change the TV's volume, also with the screen
+   off, on the lock screen or in another app. Mute is not passed on by Android; use the widget or
+   the remote. Five minutes after the last key (with the remote closed) the connection stops, and
+   the volume keys control the phone again.
+5. Add the **TV remote** widget: on a home screen as any widget, or on a Flip's cover screen under
+   **Settings > Cover screen > Widgets**. Its keys work on a locked phone; the first one connects.
+   The keys look dimmed while there is no connection. Tap the TV name to open the remote.
+6. To lay out your own remote, add one-key widgets instead: **TV Power**, **TV Volume up**, **TV Up**
+   and so on, 12 in all, each one cell. Place and resize them as you like on the home screen.
 
-On the cover screen the remote stacks the keys under the D-pad. On the inner screen the D-pad and
-the keys sit side by side. Folding and unfolding keeps the connection and the mode.
+The layout follows the window, on any phone:
+
+- A tall window (most phones, a flip's inner screen, a fold's cover screen): the D-pad sits in the
+  lower half, with Back and Home under it.
+- A short or square window (a flip's cover screen, a pop-up window, landscape): the modes move
+  behind one button next to the TV name, and the D-pad sits beside Back, Home, volume and power.
+  The Mouse chip next to that button switches to Mouse in one tap, and back to the mode you had.
+- A wide window (a fold's inner screen, a tablet): the D-pad and the keys side by side. In More
+  mode the D-pad stays next to the extra keys.
+- Half-opened like a laptop (tabletop): the status and the touchpad or text field above the hinge,
+  the keys below it.
+- Half-opened like a book: the D-pad on one side of the hinge, the keys on the other.
+
+Folding, unfolding and changing posture keep the connection and the mode.
 
 The **TVs** screen and **Settings** stay behind the lock: opening them asks you to unlock first.
 
@@ -101,11 +121,11 @@ next key press or tile tap connects again.
 
 Tap the gear on the remote.
 
-- **TVs**: the TVs screen. Tap **⋮** next to a TV to rename it, add or change its Bluetooth,
-  pair it again, or remove it.
-- **Wake-on-LAN MAC address**: optional. If the TV does not turn on from the Power key over
-  Wi-Fi, type the TV's MAC address (for example AA:BB:CC:DD:EE:FF). Power then also sends a
-  wake-up packet.
+- **TVs**: the TVs screen. Tap **⋮** next to a TV to rename it, set its Wake-on-LAN MAC, add or
+  change its Bluetooth, pair it again, or remove it.
+  - **Wake-on-LAN MAC**: optional, per TV. If the TV does not turn on from the Power key over
+    Wi-Fi, type its MAC address (for example AA:BB:CC:DD:EE:FF). Power then also sends a
+    wake-up packet while that TV is off. A MAC set in an older version moves to the current TV.
 - **Connection log**: the last 200 connection events. Use **Copy all** to send them with a bug report.
 - **Version**: the build and its git commit.
 
@@ -116,7 +136,7 @@ Tap the gear on the remote.
 | The TV is not in the found list | Check that both are on the same Wi-Fi, and that the network is not a guest network that keeps devices apart. Use **Enter IP address**. |
 | "TV may need pairing again" | **TVs** › **⋮** › **Pair again**. |
 | "TV certificate changed; pair again" | The TV was reset or its remote service was reinstalled. Pair again. |
-| Power turns the TV off but not on | Turn on HDMI-CEC on the TV and the box (Sony: Bravia Sync). Or set the Wake-on-LAN MAC in Settings. |
+| Power turns the TV off but not on | Turn on HDMI-CEC on the TV and the box (Sony: Bravia Sync). Or set the TV's Wake-on-LAN MAC on the TVs screen (**⋮**). |
 | The TV got a new IP address | Nothing to do: when the saved address fails, the app finds the TV on the network and checks its pairing certificate. If that fails, open **TVs** and check the TV is on. |
 | Mouse mode is greyed out | Tap it to see why: usually Bluetooth is off, the permission is missing, or the TV has no Bluetooth device yet (section 3). |
 | Keys do nothing | Read the red status line, tap **Retry**, then look at **Settings › Connection log**. |

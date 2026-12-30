@@ -62,6 +62,7 @@ import com.tvcontrol.SavedTv
 import com.tvcontrol.TransportStatus
 import com.tvcontrol.TvsViewModel
 import com.tvcontrol.nameDistance
+import com.tvcontrol.parseMac
 
 private const val CODE_LENGTH = 6
 private const val DISCOVERABLE_S = 120
@@ -85,6 +86,7 @@ fun TvsScreen(
     val onWifi by viewModel.onWifi.collectAsStateWithLifecycle()
     val wifiOffer by viewModel.wifiOffer.collectAsStateWithLifecycle()
     var renaming by remember { mutableStateOf<SavedTv?>(null) }
+    var editingMac by remember { mutableStateOf<SavedTv?>(null) }
     var removing by remember { mutableStateOf<SavedTv?>(null) }
     var enteringAddress by rememberSaveable { mutableStateOf(false) }
     var btGranted by remember { mutableStateOf(context.hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) }
@@ -152,6 +154,7 @@ fun TvsScreen(
                         onDone()
                     },
                     onRename = { renaming = tv },
+                    onWakeMac = { editingMac = tv },
                     onBluetooth = { pickBluetooth(BluetoothTarget(tv)) },
                     onPairAgain = { viewModel.pairAgain(tv) },
                     onRemove = { removing = tv },
@@ -222,6 +225,23 @@ fun TvsScreen(
                 renaming = null
             },
             onDismiss = { renaming = null },
+        )
+    }
+    editingMac?.let { tv ->
+        TextDialog(
+            title = "Wake-on-LAN for ${tv.name}",
+            initial = tv.wakeMac.orEmpty(),
+            confirm = "Save",
+            onConfirm = {
+                viewModel.setWakeMac(tv, it)
+                editingMac = null
+            },
+            onDismiss = { editingMac = null },
+            keyboardType = KeyboardType.Ascii,
+            capitalization = KeyboardCapitalization.Characters,
+            isValid = { it.isBlank() || parseMac(it) != null },
+            hint = "The TV's MAC address, e.g. AA:BB:CC:DD:EE:FF. If set, Power also sends a wake-up packet " +
+                "when the TV is off. Leave empty to turn it off.",
         )
     }
     removing?.let { tv ->
@@ -325,18 +345,25 @@ private fun SavedRow(
     isCurrent: Boolean,
     onClick: () -> Unit,
     onRename: () -> Unit,
+    onWakeMac: () -> Unit,
     onBluetooth: () -> Unit,
     onPairAgain: () -> Unit,
     onRemove: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
     val title = if (isCurrent) "${tv.name}  (current)" else tv.name
-    val subtitle = listOfNotNull(tv.wifi?.host, "Wi-Fi: $wifiBadge", "Bluetooth: $bluetoothBadge").joinToString("  ·  ")
+    val subtitle = listOfNotNull(
+        tv.wifi?.host,
+        "Wi-Fi: $wifiBadge",
+        "Bluetooth: $bluetoothBadge",
+        tv.wakeMac?.let { "Wake-on-LAN" },
+    ).joinToString("  ·  ")
     TvRow(title, subtitle, onClick) {
         Box {
             IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More for ${tv.name}") }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(text = { Text("Rename") }, onClick = { menu = false; onRename() })
+                DropdownMenuItem(text = { Text("Wake-on-LAN MAC") }, onClick = { menu = false; onWakeMac() })
                 DropdownMenuItem(
                     text = { Text(if (tv.bluetoothAddress == null) "Add Bluetooth" else "Change Bluetooth") },
                     onClick = { menu = false; onBluetooth() },
@@ -406,8 +433,12 @@ private fun TextDialog(
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
     keyboardType: KeyboardType = KeyboardType.Text,
+    capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
+    isValid: (String) -> Boolean = String::isNotBlank,
+    hint: String? = null,
 ) {
     var text by rememberSaveable { mutableStateOf(initial) }
+    val valid = isValid(text)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -416,11 +447,13 @@ private fun TextDialog(
                 value = text,
                 onValueChange = { text = it },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { if (text.isNotBlank()) onConfirm(text) }),
+                isError = !valid && text.isNotBlank(),
+                supportingText = hint?.let { { Text(it) } },
+                keyboardOptions = KeyboardOptions(capitalization = capitalization, keyboardType = keyboardType, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { if (valid) onConfirm(text) }),
             )
         },
-        confirmButton = { TextButton(onClick = { onConfirm(text) }, enabled = text.isNotBlank()) { Text(confirm) } },
+        confirmButton = { TextButton(onClick = { onConfirm(text) }, enabled = valid) { Text(confirm) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
