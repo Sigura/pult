@@ -24,4 +24,10 @@
     <string name="widget_key_mute">TV Mute</string>
     <string name="widget_key_play_pause">TV Play or pause</string>
     <string name="widget_key_power">TV Power</string>
+    <string name="widget_connectivity_label">Phone connections</string>
+    <string name="widget_connectivity_description">Bluetooth, Wi-Fi, Cell and Cell data switches, also for the cover screen</string>
+    <string name="toggle_bluetooth">Bluetooth</string>
+    <string name="toggle_wifi">Wi-Fi</string>
+    <string name="toggle_cell">Cell</string>
+    <string name="toggle_cell_data">Data</string>
 </resources>

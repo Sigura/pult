@@ -15,6 +15,11 @@ sealed interface ModeAvailability {
     data class Off(val reason: String) : ModeAvailability
 }
 
+const val BLUETOOTH_OFF = "Bluetooth is off"
+
+/** The phone's Bluetooth is off while the current TV has a Bluetooth address, so turning it on would help. */
+fun RemoteState.bluetoothOff(tv: SavedTv?) = tv?.bluetoothAddress != null && bluetooth == TransportStatus.Unavailable(BLUETOOTH_OFF)
+
 private fun TransportStatus.works() = this !is TransportStatus.Unavailable
 
 private fun TransportStatus.connected() = this is TransportStatus.Connected

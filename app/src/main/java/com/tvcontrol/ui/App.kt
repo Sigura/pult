@@ -3,8 +3,10 @@ package com.tvcontrol.ui
 import android.Manifest
 import android.app.Activity
 import android.app.KeyguardManager
+import android.bluetooth.BluetoothAdapter
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -82,6 +84,10 @@ fun App(viewModel: RemoteViewModel) {
         viewModel.bluetoothPermissionResult(it)
         askNotifications()
     }
+    // Apps may not switch Bluetooth on themselves; Android asks the user in a dialog.
+    val bluetoothEnable = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        AppLog.info("turn on Bluetooth: ${if (it.resultCode == Activity.RESULT_OK) "allowed" else "declined"}")
+    }
     var bluetoothPrompt by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         // Asked from the unlocked app only: Bluetooth before the service first registers the HID app, then notifications.
@@ -158,6 +164,9 @@ fun App(viewModel: RemoteViewModel) {
                     onMode = viewModel::setMode,
                     onRetry = viewModel::reconnect,
                     onSettings = { afterUnlock(activity, "settings") { viewModel.show(Screen.SETTINGS) } },
+                    onBluetoothOn = {
+                        afterUnlock(activity, "turn on Bluetooth") { bluetoothEnable.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) }
+                    },
                 )
                 Screen.TVS -> TvsScreen(
                     wifiStatus = state.wifi,

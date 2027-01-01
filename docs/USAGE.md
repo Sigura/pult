@@ -71,6 +71,9 @@ Under it are the three modes:
 - The status line says how the remote is connected, for example "Wi-Fi connected · TV on".
 - When the remote is not connected, the line turns red and says why, and the keys dim. Tap
   **Retry** to connect at once instead of waiting. A key press also starts the connection.
+- When the phone's Bluetooth is off and the TV has Bluetooth, **Turn on Bluetooth** (**BT on** on
+  a short screen such as the cover screen) shows up next to the status line. Android asks you to
+  confirm. On a locked phone it asks for an unlock first.
 - Hold an arrow, a volume key or **⌫** to repeat it.
 - The phone's volume buttons change the TV's volume while the remote is open.
 - The **Power** key lights up while the TV is on. Over Wi-Fi it wakes a TV that is off.
@@ -96,6 +99,10 @@ field appears in **Remote** mode; type, and tap **Send**.
    The keys look dimmed while there is no connection. Tap the TV name to open the remote.
 6. To lay out your own remote, add one-key widgets instead: **TV Power**, **TV Volume up**, **TV Up**
    and so on, 12 in all, each one cell. Place and resize them as you like on the home screen.
+7. The **Phone connections** widget has Bluetooth, Wi-Fi, Cell and Data keys. Android lets no app
+   switch these itself, so each key opens Android's own switch: Wi-Fi and Data open a panel with
+   the switch, Bluetooth opens Bluetooth settings, and Cell opens the page with airplane mode and
+   the SIM manager. On a locked phone Android asks for an unlock first.
 
 The layout follows the window, on any phone:
 

@@ -226,9 +226,10 @@ class RemoteService : Service() {
         }
 
     private suspend fun connectForMode() {
-        // Wi-Fi stays wanted outside mouse mode even while Bluetooth serves, so it takes over once it is back.
+        // Wi-Fi stays wanted in every mode, also while Bluetooth serves: a text field the TV opens in mouse
+        // mode is only reported over Wi-Fi, and text other than US keyboard characters only goes over Wi-Fi.
         // Once asked to connect it reconnects by itself, through backoff and network changes.
-        if (mode.value == Mode.MOUSE) wifi.disconnect() else wifi.connect()
+        wifi.connect()
         bluetooth.connect()
     }
 
