@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Each key opens Android's own switch: apps may not turn Bluetooth, Wi-Fi or mobile data on or off themselves. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:orientation="horizontal"
+    android:padding="6dp">
+
+    <TextView
+        android:id="@+id/widget_bluetooth"
+        style="@style/WidgetToggle"
+        android:drawableTop="@drawable/ic_bluetooth"
+        android:text="@string/toggle_bluetooth" />
+    <TextView
+        android:id="@+id/widget_wifi"
+        style="@style/WidgetToggle"
+        android:drawableTop="@drawable/ic_wifi"
+        android:text="@string/toggle_wifi" />
+    <TextView
+        android:id="@+id/widget_cell"
+        style="@style/WidgetToggle"
+        android:drawableTop="@drawable/ic_cell"
+        android:text="@string/toggle_cell" />
+    <TextView
+        android:id="@+id/widget_cell_data"
+        style="@style/WidgetToggle"
+        android:drawableTop="@drawable/ic_cell_data"
+        android:text="@string/toggle_cell_data" />
+</LinearLayout>

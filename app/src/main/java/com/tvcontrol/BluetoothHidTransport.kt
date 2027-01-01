@@ -363,7 +363,7 @@ class BluetoothHidTransport(private val context: Context, private val logger: Pr
         if (context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
             return TransportStatus.Unavailable("Bluetooth permission needed")
         }
-        if (!adapter.isEnabled) return TransportStatus.Unavailable("Bluetooth is off")
+        if (!adapter.isEnabled) return TransportStatus.Unavailable(BLUETOOTH_OFF)
         val address = address ?: return TransportStatus.Unavailable(NOT_PAIRED)
         val device = adapter.getRemoteDevice(address)
         if (device.bondState != BluetoothDevice.BOND_BONDED) return TransportStatus.Unavailable(NOT_PAIRED)

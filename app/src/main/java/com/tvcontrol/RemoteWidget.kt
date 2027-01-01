@@ -7,6 +7,9 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.provider.Settings.ACTION_AIRPLANE_MODE_SETTINGS
+import android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
+import android.provider.Settings.Panel
 import android.widget.RemoteViews
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -110,6 +113,31 @@ class VolumeUpKeyWidget : KeyWidget(RemoteKey.VOLUME_UP, R.layout.widget_key_vol
 class MuteKeyWidget : KeyWidget(RemoteKey.MUTE, R.layout.widget_key_mute)
 class PlayPauseKeyWidget : KeyWidget(RemoteKey.PLAY_PAUSE, R.layout.widget_key_play_pause)
 class PowerKeyWidget : KeyWidget(RemoteKey.POWER, R.layout.widget_key_power)
+
+/**
+ * Bluetooth, Wi-Fi, Cell and Cell data keys for a home or cover screen. Apps may not switch these
+ * themselves, so each key opens Android's own switch: a panel where there is one, else the settings page.
+ * Cell opens the airplane mode page, which on Samsung also holds the SIM manager.
+ */
+class ConnectivityWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
+        val views = RemoteViews(context.packageName, R.layout.widget_connectivity)
+        for ((id, action) in ACTIONS) {
+            val intent = Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            views.setOnClickPendingIntent(id, PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_IMMUTABLE))
+        }
+        manager.updateAppWidget(appWidgetIds, views)
+    }
+
+    private companion object {
+        val ACTIONS = mapOf(
+            R.id.widget_bluetooth to ACTION_BLUETOOTH_SETTINGS,
+            R.id.widget_wifi to Panel.ACTION_WIFI,
+            R.id.widget_cell to ACTION_AIRPLANE_MODE_SETTINGS,
+            R.id.widget_cell_data to Panel.ACTION_INTERNET_CONNECTIVITY,
+        )
+    }
+}
 
 /** Widget keys. A widget click lets the app start its foreground service from the background. */
 class KeyReceiver : BroadcastReceiver() {

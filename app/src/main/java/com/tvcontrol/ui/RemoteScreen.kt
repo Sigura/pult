@@ -93,6 +93,7 @@ import com.tvcontrol.TransportKind
 import com.tvcontrol.TransportStatus
 import com.tvcontrol.enabledModes
 import com.tvcontrol.textTransport
+import com.tvcontrol.bluetoothOff
 import com.tvcontrol.protocol.KeyDirection
 
 private const val HOLD_MS = 400L
@@ -154,6 +155,7 @@ fun RemoteScreen(
     onMode: (Mode) -> Unit,
     onRetry: () -> Unit,
     onSettings: () -> Unit,
+    onBluetoothOn: () -> Unit = {},
 ) {
     val modes = enabledModes(state)
     val serving = modes[state.mode]
@@ -199,6 +201,8 @@ fun RemoteScreen(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
+            // Also while Wi-Fi serves: mouse mode and the fallback need Bluetooth.
+            if (state.bluetoothOff(currentTv)) TextButton(onClick = onBluetoothOn) { Text(if (compact) "BT on" else "Turn on Bluetooth") }
             if (!connected) TextButton(onClick = onRetry) { Text("Retry") }
         }
         if (keyboard) TextInput(draft, { draft = it }, { text -> onText(text)?.let(onHint) }, onKey)
