@@ -77,6 +77,7 @@ class RemoteService : Service() {
                 AppLog.info("current TV: ${tv?.name ?: "none"}")
                 wifi.setEndpoint(tv?.wifi)
                 bluetooth.setAddress(tv?.bluetoothAddress)
+                bluetooth.keyboardLayout = tv?.keyboardLayout ?: KeyboardLayout.US
                 wakeMac = tv?.wakeMac.orEmpty()
                 tvName = tv?.name
                 session.setMetadata(

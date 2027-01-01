@@ -61,6 +61,9 @@ class BluetoothHidTransport(private val context: Context, private val logger: Pr
     private var retryJob: Job? = null
     private var waitReason: String? = null
 
+    /** The layout the current TV applies to this keyboard; typed text is turned into keys for it. */
+    var keyboardLayout = KeyboardLayout.US
+
     private val sdp = BluetoothHidDeviceAppSdpSettings(
         "TV Control",
         "Phone remote: keyboard, mouse, media keys",
@@ -212,13 +215,14 @@ class BluetoothHidTransport(private val context: Context, private val logger: Pr
             logger.error("Bluetooth: not connected, dropped text")
             return null
         }
-        val skipped = text.filter { usKeyboardUsage(it) == null }
+        val layout = keyboardLayout
+        val skipped = text.filter { layout.keyFor(it) == null }
         scope.launch {
             // Reports sent in a burst can be dropped; a short gap keeps each press and release.
             typing.withLock {
                 for (c in text) {
-                    val (usage, shift) = usKeyboardUsage(c) ?: continue
-                    sendReport(device, HidDescriptor.KEYBOARD_ID, keyboardReport(if (shift) MODIFIER_LEFT_SHIFT else 0, usage))
+                    val (usage, modifiers) = layout.keyFor(c) ?: continue
+                    sendReport(device, HidDescriptor.KEYBOARD_ID, keyboardReport(modifiers, usage))
                     delay(TYPING_GAP_MS)
                     sendReport(device, HidDescriptor.KEYBOARD_ID, keyboardReport(0, 0))
                     delay(TYPING_GAP_MS)
@@ -226,8 +230,12 @@ class BluetoothHidTransport(private val context: Context, private val logger: Pr
             }
         }
         if (skipped.isEmpty()) return null
-        logger.info("Bluetooth: skipped ${skipped.length} characters with no US key")
-        return "Not sent: $skipped. Bluetooth types only what a US keyboard has; other letters need Wi-Fi."
+        logger.info("Bluetooth: skipped ${skipped.length} characters with no ${layout.label} key")
+        return when (layout) {
+            KeyboardLayout.US -> "Not sent: $skipped. Bluetooth types only what a US keyboard has; " +
+                "for Cyrillic, set this TV's Bluetooth keyboard to Russian, or use Wi-Fi."
+            KeyboardLayout.RUSSIAN -> "Not sent: $skipped. The Russian Bluetooth keyboard has no key for it; other letters need Wi-Fi."
+        }
     }
 
     override fun movePointer(dx: Int, dy: Int) {

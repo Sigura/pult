@@ -38,13 +38,17 @@ data class WifiEndpoint(val host: String, val port: Int, val certificate: String
     }
 }
 
-/** [wakeMac]: if set, Power on a TV that is off also sends a Wake-on-LAN packet to it. */
+/**
+ * [wakeMac]: if set, Power on a TV that is off also sends a Wake-on-LAN packet to it.
+ * [keyboardLayout]: the layout picked on the TV for this phone's Bluetooth keyboard.
+ */
 data class SavedTv(
     val id: String,
     val name: String,
     val wifi: WifiEndpoint?,
     val bluetoothAddress: String?,
     val wakeMac: String? = null,
+    val keyboardLayout: KeyboardLayout = KeyboardLayout.US,
 )
 
 /** The Wake-on-LAN MAC used to be one global setting; it moves to the current TV once there is one. */
@@ -143,6 +147,7 @@ private fun SavedTv.toJson() = JSONObject().apply {
     wifi?.let { put("wifi", JSONObject().put("host", it.host).put("port", it.port).put("certificate", it.certificate)) }
     bluetoothAddress?.let { put("bluetoothAddress", it) }
     wakeMac?.let { put("wakeMac", it) }
+    if (keyboardLayout != KeyboardLayout.US) put("keyboardLayout", keyboardLayout.name)
 }
 
 private fun decodeTvs(json: String?): List<SavedTv> {
@@ -156,6 +161,7 @@ private fun decodeTvs(json: String?): List<SavedTv> {
             wifi = o.optJSONObject("wifi")?.let { WifiEndpoint(it.getString("host"), it.getInt("port"), it.getString("certificate")) },
             bluetoothAddress = if (o.has("bluetoothAddress")) o.getString("bluetoothAddress") else null,
             wakeMac = if (o.has("wakeMac")) o.getString("wakeMac") else null,
+            keyboardLayout = KeyboardLayout.entries.firstOrNull { it.name == o.optString("keyboardLayout") } ?: KeyboardLayout.US,
         )
     }
 }

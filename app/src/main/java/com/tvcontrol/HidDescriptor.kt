@@ -138,6 +138,16 @@ fun RemoteKey.hidUsage(): HidUsage? = when (this) {
 }
 
 const val MODIFIER_LEFT_SHIFT = 0x02
+const val MODIFIER_RIGHT_ALT = 0x40
+
+/** The physical keyboard layout chosen on the TV for this phone's Bluetooth keyboard. */
+enum class KeyboardLayout(val label: String) { US("US"), RUSSIAN("Russian") }
+
+/** The Keyboard/Keypad page usage and modifier bits that type [c] on a TV set to this layout. Null if none. */
+fun KeyboardLayout.keyFor(c: Char): Pair<Int, Int>? = when (this) {
+    KeyboardLayout.US -> usKeyboardUsage(c)?.let { (usage, shift) -> usage to if (shift) MODIFIER_LEFT_SHIFT else 0 }
+    KeyboardLayout.RUSSIAN -> RUSSIAN_KEYS[c]
+}
 
 /** A character typed on a US keyboard: Keyboard/Keypad page usage and whether Shift is held. Null if none. */
 fun usKeyboardUsage(c: Char): Pair<Int, Boolean>? = when (c) {
@@ -169,4 +179,39 @@ private val US_SYMBOLS: Map<Char, Pair<Int, Boolean>> = buildMap {
     key(0x36, ',', '<') // , and <
     key(0x37, '.', '>') // . and >
     key(0x38, '/', '?') // / and ?
+}
+
+/**
+ * Android's built-in Russian layout (frameworks/base InputDevices keyboard_layout_russian.kcm): Cyrillic on the
+ * plain keys, Latin and most US symbols with Right Alt. Each string holds what a key types plain, with Shift,
+ * with Right Alt and with Right Alt + Shift; '\u0000' where the layout has nothing. Space, Enter and Tab are not
+ * in the file and type as on a US keyboard.
+ */
+private val RUSSIAN_KEYS: Map<Char, Pair<Int, Int>> = buildMap {
+    val keys = buildList {
+        "фисвуапршолдьтщзйкыегмцчня".forEachIndexed { i, c ->
+            add(0x04 + i to "$c${c.uppercaseChar()}${'a' + i}${'A' + i}") // a..z (0x04..0x1D)
+        }
+        "1!!\u00002\"@\u00003№#\u00004;${'$'}\u00005%%\u00006:^\u00007?&\u00008**\u00009((\u00000))\u0000"
+            .chunked(4).forEachIndexed { i, s -> add(0x1E + i to s) } // 1..0 (0x1E..0x27)
+        add(0x2D to "-_-_") // - and _
+        add(0x2E to "=+=+") // = and +
+        add(0x2F to "хХ[{") // [ and {
+        add(0x30 to "ъЪ]}") // ] and }
+        add(0x31 to "\\/|\u0000") // \ and |
+        add(0x33 to "жЖ;:") // ; and :
+        add(0x34 to "эЭ'\"") // ' and "
+        add(0x35 to "ёЁ`~") // Grave Accent and Tilde
+        add(0x36 to "бБ,<") // , and <
+        add(0x37 to "юЮ.>") // . and >
+        add(0x38 to ".,/?") // / and ?
+    }
+    val modifiers = intArrayOf(0, MODIFIER_LEFT_SHIFT, MODIFIER_RIGHT_ALT, MODIFIER_RIGHT_ALT or MODIFIER_LEFT_SHIFT)
+    // The simplest way to type a character wins: '.' is plain Slash, not Right Alt + Period.
+    for (m in modifiers.indices) {
+        for ((usage, typed) in keys) {
+            if (typed[m] != '\u0000' && typed[m] !in this) put(typed[m], usage to modifiers[m])
+        }
+    }
+    for (c in "\n\t ") put(c, usKeyboardUsage(c)!!.first to 0)
 }

@@ -329,6 +329,11 @@ class TvsViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { settings.updateTv(tv.id) { it.copy(wakeMac = trimmed) } }
     }
 
+    fun setKeyboardLayout(tv: SavedTv, layout: KeyboardLayout) {
+        AppLog.info("Bluetooth keyboard for ${tv.name}: ${layout.label}")
+        viewModelScope.launch { settings.updateTv(tv.id) { it.copy(keyboardLayout = layout) } }
+    }
+
     fun remove(tv: SavedTv) = viewModelScope.launch {
         AppLog.info("removing saved TV ${tv.name}")
         settings.removeTv(tv.id)
