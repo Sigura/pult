@@ -55,6 +55,15 @@ With **Add Bluetooth-only TV**, a device with the same name as a saved Wi-Fi TV 
 TV instead. If a new Bluetooth-only TV is also on the Wi-Fi, the app offers to pair it over Wi-Fi
 too.
 
+Over Bluetooth the phone is a keyboard, and the TV decides which letters its keys type. To type
+Cyrillic over Bluetooth:
+
+1. With the phone connected, open the TV's settings, find the physical keyboard (under Device
+   Preferences → Keyboard, or Language & input) and pick **Russian** for TV Control.
+2. On the **TVs** screen, tap **⋮** next to the TV and choose **Bluetooth keyboard: Russian**.
+
+Both steps must match. Latin letters still work: the app types them with Right Alt.
+
 ## 4. Use the remote
 
 The top line shows the current TV. Tap its name (▾) to switch TV or to open **Manage TVs…**.

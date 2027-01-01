@@ -56,6 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tvcontrol.AppLog
 import com.tvcontrol.BondedDevice
+import com.tvcontrol.KeyboardLayout
 import com.tvcontrol.Pairing
 import com.tvcontrol.PairingStep
 import com.tvcontrol.SavedTv
@@ -156,6 +157,7 @@ fun TvsScreen(
                     onRename = { renaming = tv },
                     onWakeMac = { editingMac = tv },
                     onBluetooth = { pickBluetooth(BluetoothTarget(tv)) },
+                    onKeyboardLayout = { viewModel.setKeyboardLayout(tv, it) },
                     onPairAgain = { viewModel.pairAgain(tv) },
                     onRemove = { removing = tv },
                 )
@@ -347,6 +349,7 @@ private fun SavedRow(
     onRename: () -> Unit,
     onWakeMac: () -> Unit,
     onBluetooth: () -> Unit,
+    onKeyboardLayout: (KeyboardLayout) -> Unit,
     onPairAgain: () -> Unit,
     onRemove: () -> Unit,
 ) {
@@ -357,6 +360,7 @@ private fun SavedRow(
         "Wi-Fi: $wifiBadge",
         "Bluetooth: $bluetoothBadge",
         tv.wakeMac?.let { "Wake-on-LAN" },
+        "${tv.keyboardLayout.label} keyboard".takeIf { tv.keyboardLayout != KeyboardLayout.US },
     ).joinToString("  ·  ")
     TvRow(title, subtitle, onClick) {
         Box {
@@ -368,6 +372,14 @@ private fun SavedRow(
                     text = { Text(if (tv.bluetoothAddress == null) "Add Bluetooth" else "Change Bluetooth") },
                     onClick = { menu = false; onBluetooth() },
                 )
+                if (tv.bluetoothAddress != null) {
+                    // The TV's own setting decides the letters; this only has to match it.
+                    val next = if (tv.keyboardLayout == KeyboardLayout.US) KeyboardLayout.RUSSIAN else KeyboardLayout.US
+                    DropdownMenuItem(
+                        text = { Text("Bluetooth keyboard: ${next.label}") },
+                        onClick = { menu = false; onKeyboardLayout(next) },
+                    )
+                }
                 if (tv.wifi != null) DropdownMenuItem(text = { Text("Pair again") }, onClick = { menu = false; onPairAgain() })
                 DropdownMenuItem(text = { Text("Remove") }, onClick = { menu = false; onRemove() })
             }
