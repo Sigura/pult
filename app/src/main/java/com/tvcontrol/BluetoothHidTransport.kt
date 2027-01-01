@@ -227,7 +227,7 @@ class BluetoothHidTransport(private val context: Context, private val logger: Pr
         }
         if (skipped.isEmpty()) return null
         logger.info("Bluetooth: skipped ${skipped.length} characters with no US key")
-        return "Not sent: $skipped. Bluetooth types only what a US keyboard has."
+        return "Not sent: $skipped. Bluetooth types only what a US keyboard has; other letters need Wi-Fi."
     }
 
     override fun movePointer(dx: Int, dy: Int) {
