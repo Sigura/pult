@@ -20,9 +20,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -130,7 +133,7 @@ fun TvsScreen(
     Column(Modifier.fillMaxSize()) {
         Header("TVs", onBack)
         LazyColumn(Modifier.fillMaxSize()) {
-            items(saved, key = { it.id }) { tv ->
+            itemsIndexed(saved, key = { _, tv -> tv.id }) { index, tv ->
                 val isCurrent = tv.id == current?.id
                 val wifiBadge = when {
                     tv.wifi == null -> "not added"
@@ -160,6 +163,8 @@ fun TvsScreen(
                     onKeyboardLayout = { viewModel.setKeyboardLayout(tv, it) },
                     onPairAgain = { viewModel.pairAgain(tv) },
                     onRemove = { removing = tv },
+                    onMoveUp = if (index > 0) ({ viewModel.move(tv, -1) }) else null,
+                    onMoveDown = if (index < saved.lastIndex) ({ viewModel.move(tv, 1) }) else null,
                 )
                 HorizontalDivider()
             }
@@ -352,6 +357,8 @@ private fun SavedRow(
     onKeyboardLayout: (KeyboardLayout) -> Unit,
     onPairAgain: () -> Unit,
     onRemove: () -> Unit,
+    onMoveUp: (() -> Unit)?,
+    onMoveDown: (() -> Unit)?,
 ) {
     var menu by remember { mutableStateOf(false) }
     val title = if (isCurrent) "${tv.name}  (current)" else tv.name
@@ -363,6 +370,15 @@ private fun SavedRow(
         "${tv.keyboardLayout.label} keyboard".takeIf { tv.keyboardLayout != KeyboardLayout.US },
     ).joinToString("  ·  ")
     TvRow(title, subtitle, onClick) {
+        // Buttons rather than drag and drop: a drag in the list would fight its scrolling.
+        if (onMoveUp != null || onMoveDown != null) {
+            IconButton(onClick = { onMoveUp?.invoke() }, enabled = onMoveUp != null) {
+                Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Move ${tv.name} up")
+            }
+            IconButton(onClick = { onMoveDown?.invoke() }, enabled = onMoveDown != null) {
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Move ${tv.name} down")
+            }
+        }
         Box {
             IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More for ${tv.name}") }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {

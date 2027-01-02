@@ -32,6 +32,12 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
     val tvs: StateFlow<List<SavedTv>> = settings.tvs.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val currentTv: StateFlow<SavedTv?> = settings.currentTv.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    val tvShapedTouchpad: StateFlow<Boolean> = settings.tvShapedTouchpad.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    fun setTvShapedTouchpad(on: Boolean) {
+        viewModelScope.launch { settings.setTvShapedTouchpad(on) }
+    }
+
     private val _screen = MutableStateFlow(Screen.REMOTE)
     val screen: StateFlow<Screen> = _screen.asStateFlow()
 

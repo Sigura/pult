@@ -25,6 +25,7 @@ private val CURRENT_TV = stringPreferencesKey("current_tv")
 private val WAKE_MAC = stringPreferencesKey("wake_mac")
 private val NOTIFICATIONS_ASKED = booleanPreferencesKey("notifications_asked")
 private val BLUETOOTH_ASKED = booleanPreferencesKey("bluetooth_asked")
+private val TV_SHAPED_TOUCHPAD = booleanPreferencesKey("tv_shaped_touchpad")
 
 /** [certificate] is the TV's DER certificate in Base64, pinned at pairing. */
 data class WifiEndpoint(val host: String, val port: Int, val certificate: String) {
@@ -102,6 +103,13 @@ class Settings(context: Context) {
         store.edit { it[BLUETOOTH_ASKED] = true }
     }
 
+    /** Mouse mode: the touchpad is a 16:9 picture of the TV screen, as wide as the window allows. */
+    val tvShapedTouchpad: Flow<Boolean> = store.data.map { it[TV_SHAPED_TOUCHPAD] ?: true }.distinctUntilChanged()
+
+    suspend fun setTvShapedTouchpad(on: Boolean) {
+        store.edit { it[TV_SHAPED_TOUCHPAD] = on }
+    }
+
     suspend fun setMode(mode: Mode) {
         store.edit { it[MODE] = mode.name }
     }
@@ -128,6 +136,20 @@ class Settings(context: Context) {
             prefs.putTvs(tvs)
             if (prefs[CURRENT_TV] == id) {
                 tvs.firstOrNull()?.let { prefs[CURRENT_TV] = it.id } ?: prefs.remove(CURRENT_TV)
+            }
+        }
+    }
+
+    /** Moves the saved TV [id] by [by] places in the list, which is also the order of the TV picker. */
+    suspend fun moveTv(id: String, by: Int) {
+        store.edit { prefs ->
+            val tvs = decodeTvs(prefs[TVS]).toMutableList()
+            val from = tvs.indexOfFirst { it.id == id }
+            if (from < 0) return@edit
+            val to = (from + by).coerceIn(0, tvs.lastIndex)
+            if (to != from) {
+                tvs.add(to, tvs.removeAt(from))
+                prefs.putTvs(tvs)
             }
         }
     }

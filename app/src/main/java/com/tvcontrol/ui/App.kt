@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -29,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -67,6 +70,7 @@ fun App(viewModel: RemoteViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val tvs by viewModel.tvs.collectAsStateWithLifecycle()
     val currentTv by viewModel.currentTv.collectAsStateWithLifecycle()
+    val tvShapedTouchpad by viewModel.tvShapedTouchpad.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
     val openTvs = { afterUnlock(activity, "TVs screen") { viewModel.show(Screen.TVS) } }
     val scope = rememberCoroutineScope()
@@ -167,6 +171,7 @@ fun App(viewModel: RemoteViewModel) {
                     onBluetoothOn = {
                         afterUnlock(activity, "turn on Bluetooth") { bluetoothEnable.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) }
                     },
+                    tvShapedTouchpad = tvShapedTouchpad,
                 )
                 Screen.TVS -> TvsScreen(
                     wifiStatus = state.wifi,
@@ -178,6 +183,8 @@ fun App(viewModel: RemoteViewModel) {
                 Screen.SETTINGS -> SettingsScreen(
                     onBack = { viewModel.show(Screen.REMOTE) },
                     onTvs = openTvs,
+                    tvShapedTouchpad = tvShapedTouchpad,
+                    onTvShapedTouchpad = viewModel::setTvShapedTouchpad,
                     onLog = { viewModel.show(Screen.LOG) },
                 )
                 Screen.LOG -> LogScreen(onBack = { viewModel.show(Screen.SETTINGS) })
@@ -259,14 +266,36 @@ internal fun Header(title: String, onBack: () -> Unit, action: @Composable () ->
 }
 
 @Composable
-private fun SettingsScreen(onBack: () -> Unit, onTvs: () -> Unit, onLog: () -> Unit) {
+private fun SettingsScreen(
+    onBack: () -> Unit,
+    onTvs: () -> Unit,
+    tvShapedTouchpad: Boolean,
+    onTvShapedTouchpad: (Boolean) -> Unit,
+    onLog: () -> Unit,
+) {
     Column {
         Header("Settings", onBack)
-        Text(
-            "TVs",
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.fillMaxWidth().clickable(onClick = onTvs).padding(16.dp),
-        )
+        Column(Modifier.fillMaxWidth().clickable(onClick = onTvs).padding(16.dp)) {
+            Text("TVs", style = MaterialTheme.typography.bodyLarge)
+            Text("Pair, rename, remove and reorder", style = MaterialTheme.typography.bodySmall)
+        }
+        HorizontalDivider()
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(value = tvShapedTouchpad, role = Role.Switch, onValueChange = onTvShapedTouchpad)
+                .padding(16.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Touchpad shaped like the TV", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "Mouse mode: a 16:9 touchpad as wide as the screen, and a swipe across it crosses the TV",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Switch(checked = tvShapedTouchpad, onCheckedChange = null)
+        }
         HorizontalDivider()
         Text(
             "Connection log",

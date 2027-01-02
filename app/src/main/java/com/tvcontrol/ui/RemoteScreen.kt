@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -113,6 +114,8 @@ private val WIDE_PANE = 560.dp
 // Pointer speed: a full swipe across a phone screen about 360 dp wide crosses a 1080p TV.
 private const val TV_WIDTH_PX = 1920f
 private const val PHONE_WIDTH_DP = 360f
+// Neither the TV Remote protocol nor Bluetooth HID tells the TV's screen size; TVs are 16:9.
+private const val TV_ASPECT = 16f / 9f
 private val SCROLL_STEP = 24.dp
 
 typealias KeyHandler = (RemoteKey, KeyDirection) -> Unit
@@ -156,6 +159,7 @@ fun RemoteScreen(
     onRetry: () -> Unit,
     onSettings: () -> Unit,
     onBluetoothOn: () -> Unit = {},
+    tvShapedTouchpad: Boolean = false,
 ) {
     val modes = enabledModes(state)
     val serving = modes[state.mode]
@@ -221,7 +225,7 @@ fun RemoteScreen(
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).then(dim), contentAlignment = Alignment.BottomCenter) {
                 when {
                     more -> MoreKeys(withBasics = true, state.tvPowerOn, overBluetooth, onKey, Modifier.fillMaxSize())
-                    mouse -> PadBeside(KeyBlock.SIDE, vertical = true, mouse = true, pointer, state.tvPowerOn, onKey, maxWidth, maxHeight)
+                    mouse -> PadBeside(KeyBlock.SIDE, vertical = true, mouse = true, pointer, state.tvPowerOn, onKey, maxWidth, maxHeight, tvShapedTouchpad)
                     else -> ThumbKeys(state.tvPowerOn, onKey, maxWidth, maxHeight)
                 }
             }
@@ -234,7 +238,7 @@ fun RemoteScreen(
                     MoreKeys(withBasics = true, state.tvPowerOn, overBluetooth, onKey, Modifier.fillMaxSize())
                 } else {
                     val block = if (wide) KeyBlock.TWO_COLUMNS else KeyBlock.THREE_COLUMNS
-                    PadBeside(block, vertical = !wide, mouse, pointer, state.tvPowerOn, onKey, maxWidth, maxHeight)
+                    PadBeside(block, vertical = !wide, mouse, pointer, state.tvPowerOn, onKey, maxWidth, maxHeight, tvShapedTouchpad)
                 }
             }
         }
@@ -244,7 +248,7 @@ fun RemoteScreen(
                 if (more) {
                     DPadAndMore(state.tvPowerOn, overBluetooth, onKey, maxWidth, maxHeight)
                 } else {
-                    PadBeside(KeyBlock.SIDE, vertical = false, mouse, pointer, state.tvPowerOn, onKey, maxWidth, maxHeight)
+                    PadBeside(KeyBlock.SIDE, vertical = false, mouse, pointer, state.tvPowerOn, onKey, maxWidth, maxHeight, tvShapedTouchpad)
                 }
             }
         }
@@ -252,7 +256,7 @@ fun RemoteScreen(
             val above = (layout.hingeTop - origin.y - HINGE_MARGIN).coerceAtLeast(0.dp)
             Column(Modifier.fillMaxWidth().height(above)) {
                 Top(compact = above < COMPACT_TOP)
-                if (mouse) Touchpad(pointer, Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp).then(dim))
+                if (mouse) Touchpad(pointer, Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp).then(dim), tvShapedTouchpad)
             }
             Spacer(Modifier.height(layout.hingeBottom - layout.hingeTop + HINGE_MARGIN * 2))
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).then(dim), contentAlignment = Alignment.Center) {
@@ -280,7 +284,7 @@ fun RemoteScreen(
             Column(Modifier.width(start).fillMaxHeight()) {
                 Top(compact = false)
                 BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).then(dim), contentAlignment = Alignment.Center) {
-                    if (mouse) Touchpad(pointer, Modifier.fillMaxSize()) else DPad(min(min(maxWidth, maxHeight), MAX_DPAD), onKey)
+                    if (mouse) Touchpad(pointer, Modifier.fillMaxSize(), tvShapedTouchpad) else DPad(min(min(maxWidth, maxHeight), MAX_DPAD), onKey)
                 }
             }
             Spacer(Modifier.width(layout.hingeRight - layout.hingeLeft + HINGE_MARGIN * 2))
@@ -565,7 +569,10 @@ private fun KeyBlockKeys(block: KeyBlock, tvPowerOn: Boolean?, onKey: KeyHandler
     }
 }
 
-/** The D-pad, or the touchpad in mouse mode, beside or above [block], filling [maxWidth] by [maxHeight]. */
+/**
+ * The D-pad, or the touchpad in mouse mode, beside or above [block], filling [maxWidth] by [maxHeight].
+ * A [tvShaped] touchpad goes above the keys when it is wider there, and is cut to 16:9.
+ */
 @Composable
 private fun PadBeside(
     block: KeyBlock,
@@ -576,19 +583,27 @@ private fun PadBeside(
     onKey: KeyHandler,
     maxWidth: Dp,
     maxHeight: Dp,
+    tvShaped: Boolean = false,
 ) {
     val gap = if (block == KeyBlock.SIDE) 32.dp else 16.dp
+    val shaped = mouse && tvShaped
+    // Above the keys, a 16:9 pad can take the full width; beside them it only gets what the keys leave.
+    val above = vertical || shaped && maxWidth / TV_ASPECT + block.height + gap <= maxHeight
     // A window smaller than the keys gets a zero-size pad rather than a negative size, which Compose rejects.
-    val padWidth = (if (vertical) maxWidth else maxWidth - block.width - gap).coerceAtLeast(0.dp)
-    val padHeight = (if (vertical) maxHeight - block.height - gap else maxHeight).coerceAtLeast(0.dp)
+    var padWidth = (if (above) maxWidth else maxWidth - block.width - gap).coerceAtLeast(0.dp)
+    var padHeight = (if (above) maxHeight - block.height - gap else maxHeight).coerceAtLeast(0.dp)
+    if (shaped) {
+        padWidth = min(padWidth, padHeight * TV_ASPECT)
+        padHeight = padWidth / TV_ASPECT
+    }
     val pad = @Composable {
         if (mouse) {
-            Touchpad(pointer, Modifier.size(width = padWidth, height = padHeight))
+            Touchpad(pointer, Modifier.size(width = padWidth, height = padHeight), tvShaped)
         } else {
             DPad(min(min(padWidth, padHeight), MAX_DPAD), onKey)
         }
     }
-    if (vertical) {
+    if (above) {
         Column(verticalArrangement = Arrangement.spacedBy(gap), horizontalAlignment = Alignment.CenterHorizontally) {
             pad()
             KeyBlockKeys(block, tvPowerOn, onKey)
@@ -712,71 +727,79 @@ private enum class Gesture { TAP, LONG_PRESS, DRAG, SCROLL }
 
 /**
  * Drag moves the pointer, tap is a left click, long press a right click, two-finger drag scrolls.
- * Movement is in TV pixels, scaled by [TV_WIDTH_PX] / [PHONE_WIDTH_DP].
+ * Movement is in TV pixels, scaled by [TV_WIDTH_PX] / [PHONE_WIDTH_DP]. A [tvShaped] pad is the largest
+ * 16:9 box in [modifier]'s area, and a swipe across its width crosses the TV.
  */
 @Composable
-private fun Touchpad(actions: PointerActions, modifier: Modifier) {
+private fun Touchpad(actions: PointerActions, modifier: Modifier, tvShaped: Boolean = false) {
     val view = LocalView.current
     val current by rememberUpdatedState(actions)
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = modifier
-            .semantics { contentDescription = "Touchpad" }
-            .pointerInput(Unit) {
-                val tvPxPerPx = TV_WIDTH_PX / (PHONE_WIDTH_DP * density)
-                val scrollStepPx = SCROLL_STEP.toPx()
-                awaitEachGesture {
-                    awaitFirstDown()
-                    var pending = Offset.Zero
-                    val slop = viewConfiguration.touchSlop
-                    val gesture = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-                        classifyGesture(slop) { pending += it }
-                    } ?: Gesture.LONG_PRESS
-                    when (gesture) {
-                        Gesture.TAP -> {
-                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                            current.click(false)
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier
+                .then(if (tvShaped) Modifier.aspectRatio(TV_ASPECT) else Modifier.fillMaxSize())
+                .semantics { contentDescription = "Touchpad" }
+                .pointerInput(tvShaped) {
+                    val scrollStepPx = SCROLL_STEP.toPx()
+                    awaitEachGesture {
+                        awaitFirstDown()
+                        val tvPxPerPx = if (tvShaped && size.width > 0) {
+                            TV_WIDTH_PX / size.width
+                        } else {
+                            TV_WIDTH_PX / (PHONE_WIDTH_DP * density)
                         }
-                        Gesture.LONG_PRESS -> {
-                            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                            current.click(true)
-                            do {
-                                val event = awaitPointerEvent()
-                            } while (event.changes.any { it.pressed })
-                        }
-                        Gesture.DRAG, Gesture.SCROLL -> {
-                            var move = pending
-                            var scroll = 0f
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                val pressed = event.changes.filter { it.pressed }
-                                if (pressed.isEmpty()) break
-                                if (pressed.size >= 2) {
-                                    scroll += pressed.map { it.positionChange().y }.average().toFloat()
-                                    val steps = (scroll / scrollStepPx).toInt()
-                                    if (steps != 0) {
-                                        scroll -= steps * scrollStepPx
-                                        current.scroll(steps)
+                        var pending = Offset.Zero
+                        val slop = viewConfiguration.touchSlop
+                        val gesture = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                            classifyGesture(slop) { pending += it }
+                        } ?: Gesture.LONG_PRESS
+                        when (gesture) {
+                            Gesture.TAP -> {
+                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                current.click(false)
+                            }
+                            Gesture.LONG_PRESS -> {
+                                view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                                current.click(true)
+                                do {
+                                    val event = awaitPointerEvent()
+                                } while (event.changes.any { it.pressed })
+                            }
+                            Gesture.DRAG, Gesture.SCROLL -> {
+                                var move = pending
+                                var scroll = 0f
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val pressed = event.changes.filter { it.pressed }
+                                    if (pressed.isEmpty()) break
+                                    if (pressed.size >= 2) {
+                                        scroll += pressed.map { it.positionChange().y }.average().toFloat()
+                                        val steps = (scroll / scrollStepPx).toInt()
+                                        if (steps != 0) {
+                                            scroll -= steps * scrollStepPx
+                                            current.scroll(steps)
+                                        }
+                                    } else {
+                                        move += pressed[0].positionChange()
+                                        val dx = (move.x * tvPxPerPx).toInt()
+                                        val dy = (move.y * tvPxPerPx).toInt()
+                                        if (dx != 0 || dy != 0) {
+                                            move -= Offset(dx / tvPxPerPx, dy / tvPxPerPx)
+                                            current.move(dx, dy)
+                                        }
                                     }
-                                } else {
-                                    move += pressed[0].positionChange()
-                                    val dx = (move.x * tvPxPerPx).toInt()
-                                    val dy = (move.y * tvPxPerPx).toInt()
-                                    if (dx != 0 || dy != 0) {
-                                        move -= Offset(dx / tvPxPerPx, dy / tvPxPerPx)
-                                        current.move(dx, dy)
-                                    }
+                                    event.changes.forEach { it.consume() }
                                 }
-                                event.changes.forEach { it.consume() }
                             }
                         }
                     }
-                }
-            },
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text("Touchpad", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                },
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text("Touchpad", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
