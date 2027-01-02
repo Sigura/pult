@@ -63,6 +63,11 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch { settings.setCurrentTv(tv.id) }
     }
 
+    fun setKeyboardLayout(tv: SavedTv, layout: KeyboardLayout) {
+        AppLog.info("${tv.name}: Bluetooth keyboard ${layout.label}")
+        viewModelScope.launch { settings.updateTv(tv.id) { it.copy(keyboardLayout = layout) } }
+    }
+
     fun sendText(text: String): String? {
         val service = RemoteService.running.value ?: run {
             AppLog.error("service not running, text dropped")

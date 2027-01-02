@@ -16,7 +16,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.text.input.ImeAction
+import com.tvcontrol.KeyboardLayout
 import com.tvcontrol.SavedTv
+import com.tvcontrol.keyFor
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -99,6 +101,8 @@ import com.tvcontrol.protocol.KeyDirection
 
 private const val HOLD_MS = 400L
 private const val HINT_MS = 4_000L
+// Long enough to read the message and tap its button.
+private const val OFFER_MS = 10_000L
 private const val DIMMED = 0.4f
 private val MAX_DPAD = 300.dp
 private val COMPACT_KEY_WIDTH = 64.dp
@@ -160,6 +164,7 @@ fun RemoteScreen(
     onSettings: () -> Unit,
     onBluetoothOn: () -> Unit = {},
     tvShapedTouchpad: Boolean = false,
+    onKeyboardLayout: (SavedTv, KeyboardLayout) -> Unit = { _, _ -> },
 ) {
     val modes = enabledModes(state)
     val serving = modes[state.mode]
@@ -167,13 +172,27 @@ fun RemoteScreen(
     val connected = status is TransportStatus.Connected
     // A tap on an unavailable mode shows its reason here for a moment.
     var hint by remember { mutableStateOf<String?>(null) }
+    // Text that Bluetooth skipped for want of a Russian layout: the hint then offers to switch this TV to it.
+    var russianOffer by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(hint) {
         if (hint != null) {
-            delay(HINT_MS)
+            delay(if (russianOffer != null) OFFER_MS else HINT_MS)
             hint = null
+            russianOffer = null
         }
     }
-    val onHint: (String) -> Unit = { hint = it }
+    val onHint: (String) -> Unit = {
+        hint = it
+        russianOffer = null
+    }
+    val onSendText: (String) -> Unit = { text ->
+        val overBluetooth = textTransport(state) == TransportKind.BLUETOOTH
+        onText(text)?.let { message ->
+            onHint(message)
+            val cyrillic = text.any { KeyboardLayout.US.keyFor(it) == null && KeyboardLayout.RUSSIAN.keyFor(it) != null }
+            if (overBluetooth && cyrillic && currentTv?.keyboardLayout == KeyboardLayout.US) russianOffer = text
+        }
+    }
     // Here rather than in the text field, which leaves the screen when the TV closes its own field.
     var draft by rememberSaveable { mutableStateOf("") }
     var beforeMouse by rememberSaveable { mutableStateOf(Mode.SIMPLE) }
@@ -205,11 +224,20 @@ fun RemoteScreen(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
+            val offered = russianOffer
+            if (offered != null && currentTv != null) {
+                TextButton(onClick = {
+                    onKeyboardLayout(currentTv, KeyboardLayout.RUSSIAN)
+                    onHint("Bluetooth keyboard: Russian. Latin letters now need Wi-Fi or the US keyboard (TVs screen).")
+                    // Nothing but spaces and punctuation reached the TV: back into the field, ready to send again.
+                    if (offered.all { !it.isLetterOrDigit() || KeyboardLayout.US.keyFor(it) == null }) draft = offered
+                }) { Text(if (compact) "Russian" else "Russian keyboard") }
+            }
             // Also while Wi-Fi serves: mouse mode and the fallback need Bluetooth.
             if (state.bluetoothOff(currentTv)) TextButton(onClick = onBluetoothOn) { Text(if (compact) "BT on" else "Turn on Bluetooth") }
             if (!connected) TextButton(onClick = onRetry) { Text("Retry") }
         }
-        if (keyboard) TextInput(draft, { draft = it }, { text -> onText(text)?.let(onHint) }, onKey)
+        if (keyboard) TextInput(draft, { draft = it }, onSendText, onKey)
     }
 
     // The content's top-left in the window, to stop the panes at the hinge.

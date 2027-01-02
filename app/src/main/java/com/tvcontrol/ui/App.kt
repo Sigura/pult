@@ -172,6 +172,7 @@ fun App(viewModel: RemoteViewModel) {
                         afterUnlock(activity, "turn on Bluetooth") { bluetoothEnable.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) }
                     },
                     tvShapedTouchpad = tvShapedTouchpad,
+                    onKeyboardLayout = viewModel::setKeyboardLayout,
                 )
                 Screen.TVS -> TvsScreen(
                     wifiStatus = state.wifi,
