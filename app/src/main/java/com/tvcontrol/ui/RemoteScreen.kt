@@ -228,7 +228,7 @@ fun RemoteScreen(
             if (offered != null && currentTv != null) {
                 TextButton(onClick = {
                     onKeyboardLayout(currentTv, KeyboardLayout.RUSSIAN)
-                    onHint("Bluetooth keyboard: Russian. Latin letters now need Wi-Fi or the US keyboard (TVs screen).")
+                    onHint("Bluetooth keyboard: Russian. The TV's physical keyboard layout must be Russian too.")
                     // Nothing but spaces and punctuation reached the TV: back into the field, ready to send again.
                     if (offered.all { !it.isLetterOrDigit() || KeyboardLayout.US.keyFor(it) == null }) draft = offered
                 }) { Text(if (compact) "Russian" else "Russian keyboard") }
