@@ -155,7 +155,7 @@ class WifiTransport(
         if (text.isEmpty()) return null
         val client = readyClient() ?: run {
             logger.error("Wi-Fi: not connected, dropped text")
-            return null
+            return "Not sent: Wi-Fi is not connected."
         }
         if (client.state.value.textFieldFocused) {
             client.sendText(text)

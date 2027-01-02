@@ -213,7 +213,7 @@ class BluetoothHidTransport(private val context: Context, private val logger: Pr
     override fun sendText(text: String): String? {
         val device = connectedTarget() ?: run {
             logger.error("Bluetooth: not connected, dropped text")
-            return null
+            return "Not sent: Bluetooth is not connected."
         }
         val layout = keyboardLayout
         val skipped = text.filter { layout.keyFor(it) == null }

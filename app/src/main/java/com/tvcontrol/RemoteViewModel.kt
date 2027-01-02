@@ -32,6 +32,12 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
     val tvs: StateFlow<List<SavedTv>> = settings.tvs.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val currentTv: StateFlow<SavedTv?> = settings.currentTv.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    val tvShapedTouchpad: StateFlow<Boolean> = settings.tvShapedTouchpad.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    fun setTvShapedTouchpad(on: Boolean) {
+        viewModelScope.launch { settings.setTvShapedTouchpad(on) }
+    }
+
     private val _screen = MutableStateFlow(Screen.REMOTE)
     val screen: StateFlow<Screen> = _screen.asStateFlow()
 
@@ -57,10 +63,15 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch { settings.setCurrentTv(tv.id) }
     }
 
+    fun setKeyboardLayout(tv: SavedTv, layout: KeyboardLayout) {
+        AppLog.info("${tv.name}: Bluetooth keyboard ${layout.label}")
+        viewModelScope.launch { settings.updateTv(tv.id) { it.copy(keyboardLayout = layout) } }
+    }
+
     fun sendText(text: String): String? {
         val service = RemoteService.running.value ?: run {
             AppLog.error("service not running, text dropped")
-            return null
+            return "Not sent: $SERVICE_STOPPED."
         }
         return service.sendText(text)
     }

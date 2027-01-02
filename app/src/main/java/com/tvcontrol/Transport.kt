@@ -84,7 +84,7 @@ interface Transport {
     suspend fun connect()
     fun disconnect()
     fun sendKey(key: RemoteKey, direction: KeyDirection = KeyDirection.SHORT)
-    /** Returns a line for the status bar naming the characters it could not send, or null. */
+    /** Returns a line for the status bar naming what it could not send, or null once all of [text] is sent. */
     fun sendText(text: String): String?
     fun movePointer(dx: Int, dy: Int)
     fun click(right: Boolean)

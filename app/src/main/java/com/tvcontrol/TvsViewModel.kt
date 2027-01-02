@@ -316,6 +316,10 @@ class TvsViewModel(application: Application) : AndroidViewModel(application) {
 
     fun select(tv: SavedTv) = viewModelScope.launch { settings.setCurrentTv(tv.id) }
 
+    fun move(tv: SavedTv, by: Int) {
+        viewModelScope.launch { settings.moveTv(tv.id, by) }
+    }
+
     fun rename(tv: SavedTv, name: String) {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
