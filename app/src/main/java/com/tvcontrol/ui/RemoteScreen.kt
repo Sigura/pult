@@ -172,26 +172,29 @@ fun RemoteScreen(
     val connected = status is TransportStatus.Connected
     // A tap on an unavailable mode shows its reason here for a moment.
     var hint by remember { mutableStateOf<String?>(null) }
-    // Text that Bluetooth skipped for want of a Russian layout: the hint then offers to switch this TV to it.
-    var russianOffer by remember { mutableStateOf<String?>(null) }
+    // Bluetooth skipped Cyrillic for want of a Russian layout: the hint then offers to switch this TV to it.
+    var russianOffer by remember { mutableStateOf(false) }
     LaunchedEffect(hint) {
         if (hint != null) {
-            delay(if (russianOffer != null) OFFER_MS else HINT_MS)
+            delay(if (russianOffer) OFFER_MS else HINT_MS)
             hint = null
-            russianOffer = null
+            russianOffer = false
         }
     }
     val onHint: (String) -> Unit = {
         hint = it
-        russianOffer = null
+        russianOffer = false
     }
-    val onSendText: (String) -> Unit = { text ->
+    // True once all of the text is sent; otherwise it stays in the field.
+    val onSendText: (String) -> Boolean = { text ->
         val overBluetooth = textTransport(state) == TransportKind.BLUETOOTH
-        onText(text)?.let { message ->
+        val message = onText(text)
+        if (message != null) {
             onHint(message)
             val cyrillic = text.any { KeyboardLayout.US.keyFor(it) == null && KeyboardLayout.RUSSIAN.keyFor(it) != null }
-            if (overBluetooth && cyrillic && currentTv?.keyboardLayout == KeyboardLayout.US) russianOffer = text
+            if (overBluetooth && cyrillic && currentTv?.keyboardLayout == KeyboardLayout.US) russianOffer = true
         }
+        message == null
     }
     // Here rather than in the text field, which leaves the screen when the TV closes its own field.
     var draft by rememberSaveable { mutableStateOf("") }
@@ -224,13 +227,10 @@ fun RemoteScreen(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            val offered = russianOffer
-            if (offered != null && currentTv != null) {
+            if (russianOffer && currentTv != null) {
                 TextButton(onClick = {
                     onKeyboardLayout(currentTv, KeyboardLayout.RUSSIAN)
                     onHint("Bluetooth keyboard: Russian. The TV's physical keyboard layout must be Russian too.")
-                    // Nothing but spaces and punctuation reached the TV: back into the field, ready to send again.
-                    if (offered.all { !it.isLetterOrDigit() || KeyboardLayout.US.keyFor(it) == null }) draft = offered
                 }) { Text(if (compact) "Russian" else "Russian keyboard") }
             }
             // Also while Wi-Fi serves: mouse mode and the fallback need Bluetooth.
@@ -458,12 +458,9 @@ private fun TvPicker(
 
 /** Shown in remote mode while the TV can take text: typed text goes to the TV on Send. */
 @Composable
-private fun TextInput(text: String, onTextChange: (String) -> Unit, onText: (String) -> Unit, onKey: KeyHandler) {
+private fun TextInput(text: String, onTextChange: (String) -> Unit, onText: (String) -> Boolean, onKey: KeyHandler) {
     val send = {
-        if (text.isNotEmpty()) {
-            onText(text)
-            onTextChange("")
-        }
+        if (text.isNotEmpty() && onText(text)) onTextChange("")
     }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         OutlinedTextField(

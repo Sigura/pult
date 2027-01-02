@@ -71,7 +71,7 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
     fun sendText(text: String): String? {
         val service = RemoteService.running.value ?: run {
             AppLog.error("service not running, text dropped")
-            return null
+            return "Not sent: $SERVICE_STOPPED."
         }
         return service.sendText(text)
     }

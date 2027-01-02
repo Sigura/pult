@@ -171,7 +171,7 @@ class RemoteService : Service() {
         resetIdleTimer()
         val transport = textTransport(state.value)?.let { kind -> transports.first { it.kind == kind } } ?: run {
             AppLog.error("text dropped: no transport for text in mode ${mode.value.label}")
-            return null
+            return "Not sent: no connection takes text in ${mode.value.label} mode."
         }
         AppLog.info("text, ${text.length} chars via ${transport.kind.label}")
         return transport.sendText(text)
